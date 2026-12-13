@@ -1,6 +1,6 @@
 {
   "path": ["src"],
-  "ignore": ["**/types/**", "**/*.test.ts"],
+  "ignore": ["**/fonts.css", "**/types/**", "**/*.test.ts"],
   "minTokens": 60,
   "threshold": 0,
   "reporters": ["consoleFull"],

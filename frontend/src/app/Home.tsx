@@ -6,13 +6,13 @@ import type { Health } from "@/lib/api/types/Health";
 export function Home() {
   const health = useQuery({ queryKey: ["health"], queryFn: () => api<Health>("/health") });
   return (
-    <main className="p-6">
-      <h1 className="text-2xl font-semibold">Recipes</h1>
-      <p className="text-ink-muted" role="status">
+    <>
+      <h1 className="text-title font-semibold">Recipes</h1>
+      <p className="text-muted" role="status">
         {health.isPending && "Connecting…"}
         {health.isError && `Not connected: ${health.error.message}`}
         {health.data && `Connected. Version ${health.data.version}`}
       </p>
-    </main>
+    </>
   );
 }
