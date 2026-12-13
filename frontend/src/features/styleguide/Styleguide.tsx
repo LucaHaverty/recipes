@@ -6,7 +6,7 @@ import { IngredientRow, IngredientRowSkeleton } from "@/components/IngredientRow
 import { IngredientRowEditor } from "@/components/IngredientRowEditor";
 import { RecipeCard, RecipeCardSkeleton } from "@/components/RecipeCard";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
+import { Field, Select, TextArea } from "@/components/ui/Field";
 import { Flag } from "@/components/ui/Flag";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
@@ -236,6 +236,11 @@ export function Styleguide() {
             error="Another ingredient has this name."
           />
           <Field label="Category" defaultValue="Baking" disabled />
+          <Select label="Unit" defaultValue="lb">
+            <option>g</option>
+            <option>lb</option>
+          </Select>
+          <TextArea label="Notes" defaultValue={"1 cup is 120 g.\nSift before measuring."} />
         </div>
       </Group>
 

@@ -3,6 +3,7 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY fixtures/ ../fixtures/
 RUN npm run build
 
 FROM rust:1.100-trixie AS api

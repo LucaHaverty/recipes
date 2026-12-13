@@ -1,0 +1,52 @@
+import { expect, test } from "vitest";
+import type { Ingredient } from "@/lib/api/types/Ingredient";
+import { fromDraft, toDraft } from "./draft";
+import { type Filter, filterIngredients } from "./filter";
+
+const flour: Ingredient = {
+  id: 1,
+  name: "Flour",
+  aliases: ["plain flour", "AP flour"],
+  category: "Baking",
+  notes: null,
+  density_g_per_ml: 0.8877,
+  each_weight_g: null,
+  default_unit_system: null,
+  default_unit: null,
+  price: 1 / 3,
+  price_per_amount: null,
+  price_per_unit: "kg",
+  price_per_base: 1 / 3000,
+  verified: false,
+};
+
+test("untouched numbers keep their exact value, not the rounded one on screen", () => {
+  const draft = { ...toDraft(flour), name: "Bread flour" };
+  expect(draft.cupWeight).toBe("213");
+  expect(draft.price).toBe("0.3333");
+  const { input } = fromDraft(draft, flour);
+  expect(input).toMatchObject({ name: "Bread flour", density_g_per_ml: 0.8877, price: 1 / 3 });
+});
+
+test("a typed cup weight becomes a density, and clearing it removes it", () => {
+  const typed = (cupWeight: string) =>
+    fromDraft({ ...toDraft(flour), cupWeight }, flour).input.density_g_per_ml;
+  expect(typed("120")).toBe(0.5);
+  expect(typed("")).toBeNull();
+});
+
+test("nonsense in a number box is reported on that box", () => {
+  const { errors } = fromDraft({ ...toDraft(undefined), price: "four" }, undefined);
+  expect(Object.keys(errors)).toEqual(["price"]);
+});
+
+test("filters by what is missing, what is unverified, and every word typed", () => {
+  const egg = { ...flour, id: 2, name: "Egg", aliases: null, verified: true, price_per_base: null };
+  const ids = (filter: Filter, search: string) =>
+    filterIngredients([flour, egg], filter, search).map((i) => i.id);
+  expect(ids("all", "")).toEqual([1, 2]);
+  expect(ids("needs-data", "")).toEqual([2]);
+  expect(ids("unverified", "")).toEqual([1]);
+  expect(ids("all", "ap BAK")).toEqual([1]);
+  expect(ids("all", "flour egg")).toEqual([]);
+});

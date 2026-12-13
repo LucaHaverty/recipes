@@ -12,6 +12,8 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let pool = db::connect(&config.database_url).await?;
 
+    db::ingredients::seed(&pool, &db::ingredients::starter_seeds()).await?;
+
     let listener = tokio::net::TcpListener::bind(&config.listen_addr).await?;
     tracing::info!("listening on {}", config.listen_addr);
     axum::serve(listener, app(pool, &config.static_dir))

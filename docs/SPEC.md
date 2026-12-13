@@ -17,7 +17,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - `name` (unique when set), `aliases` (jsonb; used in search and autocomplete), `category` (grocery section), `notes`
 - `density_g_per_ml`, `each_weight_g`
 - `default_unit_system` (`metric`|`imperial`|`auto` = global setting), `default_unit` (hard override)
-- `price`, `price_per_amount`, `price_per_unit` (g, ml, kg, l, oz, lb, each), `price_per_base` (derived and stored: per g, ml or each)
+- `price`, `price_per_amount`, `price_per_unit` (any unit: g, kg, oz, lb, ml, l, tsp, tbsp, cup, each), `price_per_base` (derived and stored: per g, ml or each)
 - `verified`, `verified_at`, `source` (`seed`|`user`), `seed_key`
 
 **recipes**

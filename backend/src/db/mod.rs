@@ -1,3 +1,5 @@
+pub mod ingredients;
+
 use std::time::Duration;
 
 use sqlx::{PgPool, postgres::PgPoolOptions};

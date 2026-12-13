@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
 import { Home } from "./Home";
 import { Shell } from "./Shell";
 
@@ -16,6 +17,7 @@ const router = createBrowserRouter([
           Component: (await import("@/features/styleguide/Styleguide")).Styleguide,
         }),
       },
+      { path: "ingredients", element: <IngredientsPage /> },
       { path: "*", element: <Home /> },
     ],
   },

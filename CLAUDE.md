@@ -22,6 +22,7 @@ Rust (Axum, SQLx, Postgres) + TypeScript (React, Vite, Tailwind, Radix).
 - `backend/migrations`: never edit one that has been applied. `backend/tests`: API tests with `sqlx::test`.
 - `frontend/src/app`: entry, routes, shell. `features/<name>`: one folder per feature.
 - `frontend/src/components/ui`: primitives. `components`: shared compositions.
+- Pattern to copy for a new feature: ingredients (`db/`, `routes/`, `tests/api/`, `lib/api/`, `features/`, `e2e/`).
 - `frontend/src/lib`: no UI. `lib/units`: conversion, rounding, parser. `lib/api`: client and types.
 - `frontend/src/styles/tokens.css`: every color, size and font.
 

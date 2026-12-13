@@ -1,11 +1,21 @@
 import type { ErrorBody } from "./types/ErrorBody";
 
+type Options = { method?: "POST" | "PUT" | "DELETE"; body?: unknown };
+
 /** Calls `/api{path}` and returns its JSON. Throws with the server's message on failure. */
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, init);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ErrorBody | null;
-    throw new Error(body?.message ?? `Request failed (${res.status})`);
+export async function api<T = undefined>(path: string, { method, body }: Options = {}): Promise<T> {
+  const init: RequestInit = {};
+  if (method) init.method = method;
+  if (body !== undefined) {
+    init.body = JSON.stringify(body);
+    init.headers = { "Content-Type": "application/json" };
   }
-  return (await res.json()) as T;
+  const res = await fetch(`/api${path}`, init).catch(() => {
+    throw new Error("Could not reach the server. Check your connection and try again.");
+  });
+  if (!res.ok) {
+    const error = (await res.json().catch(() => null)) as ErrorBody | null;
+    throw new Error(error?.message ?? `The server answered with an error (${res.status}).`);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }

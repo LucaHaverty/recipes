@@ -1,0 +1,350 @@
+[
+  {
+    "key": "all-purpose-flour",
+    "name": "All-purpose flour",
+    "aliases": [
+      "plain flour",
+      "AP flour"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.5,
+    "each_weight_g": null,
+    "notes": "1 cup is 120 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "bread-flour",
+    "name": "Bread flour",
+    "aliases": [
+      "strong flour"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.5,
+    "each_weight_g": null,
+    "notes": "1 cup is 120 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "whole-wheat-flour",
+    "name": "Whole wheat flour",
+    "aliases": [
+      "wholemeal flour"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.4708,
+    "each_weight_g": null,
+    "notes": "1 cup is 113 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "granulated-sugar",
+    "name": "Granulated sugar",
+    "aliases": [
+      "sugar",
+      "white sugar"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.825,
+    "each_weight_g": null,
+    "notes": "1 cup is 198 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "brown-sugar",
+    "name": "Brown sugar",
+    "aliases": [
+      "light brown sugar",
+      "dark brown sugar"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.8875,
+    "each_weight_g": null,
+    "notes": "1 cup, packed, is 213 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "powdered-sugar",
+    "name": "Powdered sugar",
+    "aliases": [
+      "confectioners' sugar",
+      "icing sugar"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.4708,
+    "each_weight_g": null,
+    "notes": "1 cup, unsifted, is 113 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "baking-powder",
+    "name": "Baking powder",
+    "aliases": [],
+    "category": "Baking",
+    "density_g_per_ml": 0.8,
+    "each_weight_g": null,
+    "notes": "1 tsp is 4 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "baking-soda",
+    "name": "Baking soda",
+    "aliases": [
+      "bicarbonate of soda"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 1.2,
+    "each_weight_g": null,
+    "notes": "½ tsp is 3 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "instant-yeast",
+    "name": "Instant yeast",
+    "aliases": [
+      "yeast"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.6,
+    "each_weight_g": null,
+    "notes": "1 tbsp is 9 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "cocoa-powder",
+    "name": "Cocoa powder",
+    "aliases": [
+      "cocoa"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.35,
+    "each_weight_g": null,
+    "notes": "½ cup, unsweetened, is 42 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "cornstarch",
+    "name": "Cornstarch",
+    "aliases": [
+      "corn flour"
+    ],
+    "category": "Baking",
+    "density_g_per_ml": 0.4667,
+    "each_weight_g": null,
+    "notes": "¼ cup is 28 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "rolled-oats",
+    "name": "Rolled oats",
+    "aliases": [
+      "oats",
+      "old-fashioned oats"
+    ],
+    "category": "Pantry",
+    "density_g_per_ml": 0.4708,
+    "each_weight_g": null,
+    "notes": "1 cup is 113 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "chocolate-chips",
+    "name": "Chocolate chips",
+    "aliases": [],
+    "category": "Baking",
+    "density_g_per_ml": 0.7083,
+    "each_weight_g": null,
+    "notes": "1 cup is 170 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "kosher-salt",
+    "name": "Kosher salt",
+    "aliases": [
+      "salt"
+    ],
+    "category": "Spices",
+    "density_g_per_ml": 0.5333,
+    "each_weight_g": null,
+    "notes": "1 tbsp of Diamond Crystal is 8 g (King Arthur Baking ingredient weight chart), with a 240 ml cup. Morton's is twice as dense, at 16 g."
+  },
+  {
+    "key": "parmesan",
+    "name": "Parmesan",
+    "aliases": [
+      "parmigiano reggiano"
+    ],
+    "category": "Dairy and eggs",
+    "density_g_per_ml": 0.4167,
+    "each_weight_g": null,
+    "notes": "½ cup, grated, is 50 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "mozzarella",
+    "name": "Mozzarella",
+    "aliases": [],
+    "category": "Dairy and eggs",
+    "density_g_per_ml": 0.4708,
+    "each_weight_g": null,
+    "notes": "1 cup, grated, is 113 g (King Arthur Baking ingredient weight chart), with a 240 ml cup."
+  },
+  {
+    "key": "table-salt",
+    "name": "Table salt",
+    "aliases": [],
+    "category": "Spices",
+    "density_g_per_ml": 1.2342,
+    "each_weight_g": null,
+    "notes": "1 cup is 292 g (USDA SR Legacy, FDC 173468)."
+  },
+  {
+    "key": "butter",
+    "name": "Butter",
+    "aliases": [],
+    "category": "Dairy and eggs",
+    "density_g_per_ml": 0.9595,
+    "each_weight_g": 113,
+    "notes": "1 cup is 227 g, 1 stick is 113 g (USDA SR Legacy, FDC 173410)."
+  },
+  {
+    "key": "whole-milk",
+    "name": "Whole milk",
+    "aliases": [
+      "milk"
+    ],
+    "category": "Dairy and eggs",
+    "density_g_per_ml": 1.0313,
+    "each_weight_g": null,
+    "notes": "1 cup is 244 g (USDA SR Legacy, FDC 171265)."
+  },
+  {
+    "key": "heavy-cream",
+    "name": "Heavy cream",
+    "aliases": [
+      "heavy whipping cream",
+      "double cream"
+    ],
+    "category": "Dairy and eggs",
+    "density_g_per_ml": 1.006,
+    "each_weight_g": null,
+    "notes": "1 cup is 238 g (USDA SR Legacy, FDC 170859)."
+  },
+  {
+    "key": "egg",
+    "name": "Egg",
+    "aliases": [
+      "eggs",
+      "large egg"
+    ],
+    "category": "Dairy and eggs",
+    "density_g_per_ml": 1.0271,
+    "each_weight_g": 50,
+    "notes": "1 large egg is 50 g, 1 cup is 243 g (USDA SR Legacy, FDC 171287)."
+  },
+  {
+    "key": "olive-oil",
+    "name": "Olive oil",
+    "aliases": [
+      "extra virgin olive oil"
+    ],
+    "category": "Pantry",
+    "density_g_per_ml": 0.913,
+    "each_weight_g": null,
+    "notes": "1 cup is 216 g (USDA SR Legacy, FDC 171413)."
+  },
+  {
+    "key": "canola-oil",
+    "name": "Canola oil",
+    "aliases": [
+      "neutral oil",
+      "vegetable oil"
+    ],
+    "category": "Pantry",
+    "density_g_per_ml": 0.9214,
+    "each_weight_g": null,
+    "notes": "1 cup is 218 g (USDA SR Legacy, FDC 172336)."
+  },
+  {
+    "key": "honey",
+    "name": "Honey",
+    "aliases": [],
+    "category": "Pantry",
+    "density_g_per_ml": 1.4329,
+    "each_weight_g": null,
+    "notes": "1 cup is 339 g (USDA SR Legacy, FDC 169640)."
+  },
+  {
+    "key": "soy-sauce",
+    "name": "Soy sauce",
+    "aliases": [],
+    "category": "Pantry",
+    "density_g_per_ml": 1.0778,
+    "each_weight_g": null,
+    "notes": "1 cup is 255 g (USDA SR Legacy, FDC 174277)."
+  },
+  {
+    "key": "white-rice",
+    "name": "White rice",
+    "aliases": [
+      "rice",
+      "long-grain rice"
+    ],
+    "category": "Pantry",
+    "density_g_per_ml": 0.782,
+    "each_weight_g": null,
+    "notes": "1 cup of raw long-grain is 185 g (USDA SR Legacy, FDC 168877)."
+  },
+  {
+    "key": "onion",
+    "name": "Onion",
+    "aliases": [
+      "onions",
+      "yellow onion"
+    ],
+    "category": "Produce",
+    "density_g_per_ml": 0.6763,
+    "each_weight_g": 110,
+    "notes": "1 medium is 110 g, 1 cup chopped is 160 g (USDA SR Legacy, FDC 170000)."
+  },
+  {
+    "key": "garlic",
+    "name": "Garlic",
+    "aliases": [
+      "garlic clove"
+    ],
+    "category": "Produce",
+    "density_g_per_ml": 0.5748,
+    "each_weight_g": 3,
+    "notes": "1 clove is 3 g, 1 cup is 136 g (USDA SR Legacy, FDC 169230)."
+  },
+  {
+    "key": "lemon",
+    "name": "Lemon",
+    "aliases": [
+      "lemons"
+    ],
+    "category": "Produce",
+    "density_g_per_ml": null,
+    "each_weight_g": 84,
+    "notes": "1 fruit without peel is 84 g (USDA SR Legacy, FDC 167746)."
+  },
+  {
+    "key": "carrot",
+    "name": "Carrot",
+    "aliases": [
+      "carrots"
+    ],
+    "category": "Produce",
+    "density_g_per_ml": 0.541,
+    "each_weight_g": 61,
+    "notes": "1 medium is 61 g, 1 cup chopped is 128 g (USDA SR Legacy, FDC 170393)."
+  },
+  {
+    "key": "tomato",
+    "name": "Tomato",
+    "aliases": [
+      "tomatoes"
+    ],
+    "category": "Produce",
+    "density_g_per_ml": 0.7608,
+    "each_weight_g": 123,
+    "notes": "1 medium is 123 g, 1 cup chopped is 180 g (USDA SR Legacy, FDC 170457)."
+  },
+  {
+    "key": "potato",
+    "name": "Potato",
+    "aliases": [
+      "potatoes"
+    ],
+    "category": "Produce",
+    "density_g_per_ml": 0.634,
+    "each_weight_g": 213,
+    "notes": "1 medium is 213 g, ½ cup diced is 75 g (USDA SR Legacy, FDC 170026)."
+  }
+]
