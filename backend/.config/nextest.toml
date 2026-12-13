@@ -1,0 +1,4 @@
+[profile.default]
+failure-output = "final"
+status-level = "fail"
+final-status-level = "fail"

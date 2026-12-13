@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* Placeholder until a design direction is picked. */
+@theme {
+  --color-*: initial;
+  --color-bg: #15181b;
+  --color-ink: #eceef0;
+  --color-ink-muted: #a0a7ad;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}

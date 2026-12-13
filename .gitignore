@@ -1,0 +1,10 @@
+node_modules/
+target/
+dist/
+data/
+.env
+.check/
+test-results/
+playwright-report/
+.claude/settings.local.json
+refs/

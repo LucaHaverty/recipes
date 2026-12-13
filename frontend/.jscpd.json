@@ -1,0 +1,8 @@
+{
+  "path": ["src"],
+  "ignore": ["**/types/**", "**/*.test.ts"],
+  "minTokens": 60,
+  "threshold": 0,
+  "reporters": ["consoleFull"],
+  "exitCode": 1
+}

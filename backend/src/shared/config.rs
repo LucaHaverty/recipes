@@ -1,0 +1,21 @@
+use std::{env, path::PathBuf};
+
+use anyhow::Context;
+
+pub struct Config {
+    pub database_url: String,
+    pub listen_addr: String,
+    pub static_dir: PathBuf,
+}
+
+impl Config {
+    pub fn from_env() -> anyhow::Result<Self> {
+        Ok(Self {
+            database_url: env::var("DATABASE_URL").context("DATABASE_URL is not set")?,
+            listen_addr: env::var("LISTEN_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into()),
+            static_dir: env::var("STATIC_DIR")
+                .unwrap_or_else(|_| "../frontend/dist".into())
+                .into(),
+        })
+    }
+}

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Claude Code Stop hook: run scripts/check, and hand a failure back to Claude once.
+# It cannot loop: it never blocks twice in a row, nor twice for the same output.
+input=$(cat)
+cd "$(dirname "$0")/.." || exit 0
+[[ $input =~ \"stop_hook_active\":[[:space:]]*true ]] && exit 0
+
+out=$(scripts/check 2>&1) && { rm -f .check/last-failure; exit 0; }
+[[ "$out" == "$(cat .check/last-failure 2>/dev/null)" ]] && exit 0
+printf '%s' "$out" >.check/last-failure
+printf '%s\n' "$out" >&2
+exit 2
