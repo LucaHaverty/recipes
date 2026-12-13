@@ -7,10 +7,13 @@ use crate::{
         settings::{self as db, Settings},
         stores,
     },
-    shared::error::{ApiError, ApiResult},
+    shared::{
+        error::{ApiError, ApiResult},
+        state::AppState,
+    },
 };
 
-pub fn router() -> Router<PgPool> {
+pub fn router() -> Router<AppState> {
     Router::new().route("/", get(read).patch(change))
 }
 

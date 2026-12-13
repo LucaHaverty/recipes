@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderCircle } from "lucide-react";
 import type { ComponentProps } from "react";
+import { Link } from "react-router";
 
 const button = cva(
   "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-sm border font-medium transition-colors disabled:opacity-50",
@@ -33,4 +34,13 @@ export function Button({ variant, size, busy = false, disabled, children, ...pro
       {(!busy || size !== "icon") && children}
     </button>
   );
+}
+
+/** A link that looks like a button. For going somewhere, not for doing something. */
+export function LinkButton({
+  variant,
+  size,
+  ...props
+}: ComponentProps<typeof Link> & VariantProps<typeof button>) {
+  return <Link {...props} className={button({ variant, size })} />;
 }

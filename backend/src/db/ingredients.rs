@@ -30,6 +30,9 @@ pub struct Ingredient {
     pub price_per_base: Option<f64>,
     /// The selected store does not sell it.
     pub unavailable: Option<bool>,
+    /// How many recipes have it as an ingredient.
+    #[ts(type = "number")]
+    pub used_in: i64,
 }
 
 /// What the user can edit. Saving replaces every field, so anything left out is cleared.
@@ -69,7 +72,9 @@ macro_rules! select {
     ($rest:literal) => {
         concat!(
             "SELECT i.*, s.id AS store_id, p.price, p.price_per_amount, p.price_per_unit,
-                 p.price_per_base, p.unavailable
+                 p.price_per_base, p.unavailable,
+                 (SELECT count(DISTINCT recipe_id) FROM recipe_lines WHERE ingredient_id = i.id)
+                     AS used_in
              FROM ingredients i
              LEFT JOIN stores s
                  ON to_jsonb(s.id) = (SELECT value FROM settings WHERE key = 'store_id')
@@ -197,12 +202,21 @@ pub async fn set_verified(db: &mut PgConnection, id: i32, verified: bool) -> sql
     Ok(())
 }
 
-/// Returns false when there was nothing to delete.
+/// Recipes that use it keep its name as text. Returns false when there was nothing to delete.
 pub async fn delete(pool: &PgPool, id: i32) -> sqlx::Result<bool> {
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "UPDATE recipe_lines l SET ingredient_id = NULL, free_text = i.name
+         FROM ingredients i WHERE i.id = $1 AND l.ingredient_id = i.id",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
     let done = sqlx::query("DELETE FROM ingredients WHERE id = $1")
         .bind(id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(done.rows_affected() > 0)
 }
 

@@ -3,33 +3,49 @@ import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 import { StorePicker } from "@/components/StorePicker";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
+import { Field, Select } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useIngredients } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
-import { type Filter, filterIngredients, filters } from "./filter";
+import {
+  type Filter,
+  filterIngredients,
+  filters,
+  type Sort,
+  sortIngredients,
+  sorts,
+} from "./filter";
 import { IngredientForm } from "./IngredientForm";
 import { PriceList } from "./PriceList";
 import { IngredientTableRow } from "./IngredientTableRow";
 
-const columns = ["Category", "Price", "1 cup weighs", "One weighs"];
+const columns = ["Category", "Price", "1 cup weighs", "One weighs", "Used in"];
+
+const scrollTo = (row: HTMLElement | null) => {
+  row?.scrollIntoView({ block: "nearest" });
+};
 
 export function IngredientsPage() {
   const { data, error, refetch } = useIngredients();
   const [params, setParams] = useSearchParams();
-  const [editing, setEditing] = useState<number | "new">();
+  const [editing, setEditing] = useState<number | "new" | undefined>(
+    // Links from recipes open the ingredient that needs fixing.
+    () => Number(params.get("edit")) || undefined,
+  );
   const search = params.get("q") ?? "";
   const pricing = params.has("prices");
+  const sort = sorts.find((s) => s.value === params.get("sort"))?.value ?? "name";
   const filter = filters.find((f) => f.value === params.get("show"))?.value ?? "all";
 
-  const show = (next: { q?: string; show?: Filter; pricing?: boolean }) => {
-    const merged = { q: search, show: filter, pricing, ...next };
+  const show = (next: { q?: string; show?: Filter; sort?: Sort; pricing?: boolean }) => {
+    const merged = { q: search, show: filter, sort, pricing, ...next };
     const query = new URLSearchParams();
     if (merged.q) query.set("q", merged.q);
     if (merged.show !== "all") query.set("show", merged.show);
+    if (merged.sort !== "name") query.set("sort", merged.sort);
     if (merged.pricing) query.set("prices", "");
     setParams(query, { replace: true });
   };
@@ -37,7 +53,7 @@ export function IngredientsPage() {
     setEditing(undefined);
   };
   const categories = [...new Set(data?.map((i) => i.category).filter((c) => c !== null))].sort();
-  const shown = data && filterIngredients(data, filter, search);
+  const shown = data && sortIngredients(filterIngredients(data, filter, search), sort);
 
   const table = (rows: Ingredient[]) => (
     <table className="w-full">
@@ -57,7 +73,7 @@ export function IngredientsPage() {
       <tbody className="max-lg:[&>tr:first-child]:border-t-0">
         {rows.map((ingredient) =>
           editing === ingredient.id ? (
-            <tr key={ingredient.id} className="border-t border-line bg-raised">
+            <tr key={ingredient.id} ref={scrollTo} className="border-t border-line bg-raised">
               <td colSpan={columns.length + 2}>
                 <IngredientForm ingredient={ingredient} categories={categories} onClose={close} />
               </td>
@@ -133,7 +149,7 @@ export function IngredientsPage() {
           {pricing ? "Done" : "Set prices"}
         </Button>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-[2fr_2fr_1fr]">
         <Field
           label="Search ingredients"
           hideLabel
@@ -152,6 +168,20 @@ export function IngredientsPage() {
             show({ show: next });
           }}
         />
+        <Select
+          label="Sort by"
+          hideLabel
+          value={sort}
+          onChange={(e) => {
+            show({ sort: e.target.value as Sort });
+          }}
+        >
+          {sorts.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
       </div>
       {editing === "new" && (
         <Panel title="New ingredient">

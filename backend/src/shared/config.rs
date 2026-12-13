@@ -6,6 +6,8 @@ pub struct Config {
     pub database_url: String,
     pub listen_addr: String,
     pub static_dir: PathBuf,
+    /// Where photos are kept.
+    pub images_dir: PathBuf,
 }
 
 impl Config {
@@ -15,6 +17,9 @@ impl Config {
             listen_addr: env::var("LISTEN_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into()),
             static_dir: env::var("STATIC_DIR")
                 .unwrap_or_else(|_| "../frontend/dist".into())
+                .into(),
+            images_dir: env::var("IMAGES_DIR")
+                .unwrap_or_else(|_| "../data/dev-images".into())
                 .into(),
         })
     }

@@ -1,4 +1,6 @@
+pub mod images;
 pub mod ingredients;
+pub mod recipes;
 pub mod settings;
 pub mod stores;
 

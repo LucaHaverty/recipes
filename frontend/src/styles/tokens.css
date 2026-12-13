@@ -69,6 +69,11 @@
   :root[data-theme="system"] {
     color-scheme: light dark;
   }
+  @media print {
+    :root {
+      color-scheme: light !important;
+    }
+  }
   body {
     background: var(--color-bg);
     color: var(--color-ink);

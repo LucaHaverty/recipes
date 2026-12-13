@@ -31,7 +31,7 @@ restyle should never touch a feature.
 
 ## Layout
 - Phones: one column, bottom nav. Order on a recipe: title, photo, scale and units, ingredients, cost, steps.
-- Desktop (`lg`, 1024 up): top bar. Recipe is steps, ingredients, then a narrow column for photo, time, cost and tags.
+- Desktop (`lg`, 1024 up): top bar. A recipe has ingredients and cost on the left, steps and notes on the right.
 
 ## Motion
 - Only in response to an action, 120 ms, color and opacity only. Nothing moves on load or scroll.

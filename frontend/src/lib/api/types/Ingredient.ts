@@ -21,4 +21,8 @@ price_per_base: number | null,
 /**
  * The selected store does not sell it.
  */
-unavailable: boolean | null, };
+unavailable: boolean | null, 
+/**
+ * How many recipes have it as an ingredient.
+ */
+used_in: number, };

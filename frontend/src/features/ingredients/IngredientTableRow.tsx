@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { ErrorText } from "@/components/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Flag } from "@/components/ui/Flag";
@@ -23,6 +24,16 @@ const Wide = ({ children }: { children: ReactNode }) => (
   <td className="hidden p-3 text-muted tabular-nums lg:table-cell">{children}</td>
 );
 
+/** Links to the recipes that use it. */
+function UsedIn({ ingredient: { id, used_in: count } }: { ingredient: Ingredient }) {
+  if (count === 0) return null;
+  return (
+    <Link to={`/?uses=${id}`} className="text-accent hover:underline">
+      {count === 1 ? "1 recipe" : `${count} recipes`}
+    </Link>
+  );
+}
+
 type Props = { ingredient: Ingredient; onEdit: () => void };
 
 export function IngredientTableRow({ ingredient, onEdit }: Props) {
@@ -36,6 +47,9 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
         <p className="font-normal text-muted lg:hidden">
           {[ingredient.category, priceText(ingredient)].filter(Boolean).join(", ")}
         </p>
+        <p className="font-normal lg:hidden">
+          <UsedIn ingredient={ingredient} />
+        </p>
         {!ingredient.verified && (
           <span className="block font-normal">
             <Flag tone="unverified">Unverified</Flag>
@@ -47,6 +61,9 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
       <Wide>{priceText(ingredient)}</Wide>
       <Wide>{grams(density === null ? null : cupWeight(density))}</Wide>
       <Wide>{grams(ingredient.each_weight_g)}</Wide>
+      <Wide>
+        <UsedIn ingredient={ingredient} />
+      </Wide>
       <td className="py-1 pr-0.5">
         <div className="flex items-center justify-end gap-1">
           {!ingredient.verified && (

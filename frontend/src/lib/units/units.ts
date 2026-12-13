@@ -1,6 +1,7 @@
 import type { Unit } from "@/lib/api/types/Unit";
 
-type Kind = "weight" | "volume" | "count";
+export type Kind = "weight" | "volume" | "count";
+export type System = "metric" | "imperial";
 
 /** `base` = how many g, ml or items one unit is. Tested against `fixtures/units.json`, like Rust. */
 export const units: Record<Unit, { kind: Kind; base: number }> = {
@@ -17,3 +18,9 @@ export const units: Record<Unit, { kind: Kind; base: number }> = {
 };
 
 export const unitNames = Object.keys(units) as Unit[];
+
+const isUnit = (name: string | null | undefined): name is Unit => name != null && name in units;
+
+/** Anything that is not a known unit, such as "clove" or "can", is something you count. */
+export const unitInfo = (name: string | null | undefined) =>
+  isUnit(name) ? units[name] : units.each;

@@ -14,10 +14,11 @@ use crate::{
     shared::{
         error::{ApiError, ApiResult},
         input::{name_taken, text},
+        state::AppState,
     },
 };
 
-pub fn router() -> Router<PgPool> {
+pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list).post(create))
         .route("/{id}", put(rename).delete(delete))

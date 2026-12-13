@@ -3,9 +3,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { EditorPage } from "@/features/editor/EditorPage";
 import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
+import { LibraryPage } from "@/features/library/LibraryPage";
+import { RecipePage } from "@/features/recipe/RecipePage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
-import { Home } from "./Home";
+import { NotFound } from "./NotFound";
 import { Shell } from "./Shell";
 import { applySavedTheme } from "./theme";
 
@@ -21,9 +24,13 @@ const router = createBrowserRouter([
           Component: (await import("@/features/styleguide/Styleguide")).Styleguide,
         }),
       },
+      { index: true, element: <LibraryPage /> },
+      { path: "recipes/new", element: <EditorPage /> },
+      { path: "recipes/:id", element: <RecipePage /> },
+      { path: "recipes/:id/edit", element: <EditorPage /> },
       { path: "ingredients", element: <IngredientsPage /> },
       { path: "settings", element: <SettingsPage /> },
-      { path: "*", element: <Home /> },
+      { path: "*", element: <NotFound /> },
     ],
   },
 ]);

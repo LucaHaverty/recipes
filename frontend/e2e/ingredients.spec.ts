@@ -103,6 +103,7 @@ test("the screen looks right and is accessible", async ({ page }) => {
     is_liquid: null,
     store_id: 1,
     unavailable: null,
+    used_in: 0,
   };
   const dairy = { category: "Dairy and eggs" };
   const json = [
@@ -115,6 +116,7 @@ test("the screen looks right and is accessible", async ({ page }) => {
   await page.route("**/api/ingredients", (route) => route.fulfill({ json }));
   await page.goto("/ingredients");
   await page.getByRole("button", { name: "Edit Butter" }).click();
+  await expect(page.getByLabel("Unavailable at Pasadena")).toBeVisible();
   await page.addStyleTag({ content: "nav { position: static !important }" });
   await expect(page).toHaveScreenshot("ingredients.png", { fullPage: true });
   const { violations } = await new AxeBuilder({ page }).analyze();

@@ -17,7 +17,7 @@ FROM debian:trixie-slim
 RUN useradd --system --uid 10001 app
 COPY --from=api /usr/local/bin/recipe-manager /usr/local/bin/
 COPY --from=web /src/frontend/dist /srv/web
-ENV LISTEN_ADDR=0.0.0.0:3000 STATIC_DIR=/srv/web
-USER app
+ENV LISTEN_ADDR=0.0.0.0:3000 STATIC_DIR=/srv/web IMAGES_DIR=/data/images
 EXPOSE 3000
-CMD ["recipe-manager"]
+# Docker makes the mounted folder as root. Hand it over, then run as an ordinary user.
+CMD ["sh", "-c", "mkdir -p /data/images && chown app /data/images && exec setpriv --reuid=app --regid=app --clear-groups recipe-manager"]

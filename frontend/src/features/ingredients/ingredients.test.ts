@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { fromDraft, toDraft } from "./draft";
-import { type Filter, filterIngredients } from "./filter";
+import { type Filter, filterIngredients, type Sort, sortIngredients } from "./filter";
 
 const flour: Ingredient = {
   id: 1,
@@ -16,6 +16,7 @@ const flour: Ingredient = {
   is_liquid: null,
   store_id: 1,
   unavailable: null,
+  used_in: 0,
   price: 1 / 3,
   price_per_amount: null,
   price_per_unit: "kg",
@@ -52,4 +53,16 @@ test("filters by what is missing, what is unverified, and every word typed", () 
   expect(ids("unverified", "")).toEqual([1]);
   expect(ids("all", "ap BAK")).toEqual([1]);
   expect(ids("all", "flour egg")).toEqual([]);
+});
+
+test("sorting puts unknown values last and keeps names in order otherwise", () => {
+  const list = [
+    { ...flour, id: 1, name: "A", category: null, used_in: 2 },
+    { ...flour, id: 2, name: "B", category: "Baking", used_in: 2 },
+    { ...flour, id: 3, name: "C", category: "Alcohol", used_in: 5 },
+  ];
+  const names = (sort: Sort) => sortIngredients(list, sort).map((i) => i.name);
+  expect(names("name")).toEqual(["A", "B", "C"]);
+  expect(names("used")).toEqual(["C", "A", "B"]);
+  expect(names("category")).toEqual(["C", "B", "A"]);
 });

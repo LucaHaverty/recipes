@@ -40,7 +40,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 
 **steps:** `recipe_id`, `sort_order`, `text` (markdown), `timer_minutes`, `is_passive`
 **tags:** `name` (unique, lowercase), `color`; **recipe_tags** joins them. Optional namespaces (`cuisine:italian`) group for display only.
-**images:** `recipe_id`, `file_path`, `thumb_path`, `is_cover`, `caption`, `sort_order`
+**images:** `recipe_id`, `file_path`, `thumb_path`, `caption`, `sort_order` (the first is the cover)
 **settings:** key/value: unit system, currency, rounding tolerance, ladder thresholds, range costing, exact-value precision, theme
 
 ## Verified ingredients

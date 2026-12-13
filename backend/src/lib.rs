@@ -5,11 +5,12 @@ pub mod shared;
 
 use std::path::Path;
 
+use shared::state::AppState;
+
 use axum::{
     Router,
     http::{HeaderValue, header::CACHE_CONTROL},
 };
-use sqlx::PgPool;
 use tower::ServiceBuilder;
 use tower_http::{
     compression::CompressionLayer,
@@ -19,7 +20,7 @@ use tower_http::{
 };
 
 /// The whole app: JSON under `/api`, the built frontend everywhere else.
-pub fn app(pool: PgPool, static_dir: &Path) -> Router {
+pub fn app(state: AppState, static_dir: &Path) -> Router {
     // Vite puts content hashes in asset names, so they never change.
     let assets = ServiceBuilder::new()
         .layer(SetResponseHeaderLayer::if_not_present(
@@ -30,7 +31,7 @@ pub fn app(pool: PgPool, static_dir: &Path) -> Router {
     let pages = ServeDir::new(static_dir).fallback(ServeFile::new(static_dir.join("index.html")));
 
     Router::new()
-        .nest("/api", routes::api(pool))
+        .nest("/api", routes::api(state))
         .nest_service("/assets", assets)
         .fallback_service(pages)
         .layer(CompressionLayer::new())

@@ -1,7 +1,10 @@
 mod ingredients;
+mod recipes;
 mod stores;
 
 use std::path::Path;
+
+use recipe_manager::shared::{photos::Photos, state::AppState};
 
 use axum::{
     body::Body,
@@ -14,7 +17,11 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 async fn send(pool: &PgPool, req: Request<Body>) -> Response {
-    let app = recipe_manager::app(pool.clone(), Path::new("tests/static"));
+    let state = AppState {
+        pool: pool.clone(),
+        photos: Photos(std::env::temp_dir()),
+    };
+    let app = recipe_manager::app(state, Path::new("tests/static"));
     app.oneshot(req).await.unwrap()
 }
 

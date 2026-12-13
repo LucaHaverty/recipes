@@ -1,19 +1,24 @@
 mod health;
+mod images;
 mod ingredients;
+mod recipes;
 mod settings;
 mod stores;
 
 use axum::{Router, routing::get};
-use sqlx::PgPool;
+use tower_http::services::ServeDir;
 
-use crate::shared::error::ApiError;
+use crate::shared::{error::ApiError, state::AppState};
 
-pub fn api(pool: PgPool) -> Router {
+pub fn api(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health::get))
+        .nest("/images", images::router())
+        .nest_service("/images/files", ServeDir::new(&state.photos.0))
+        .nest("/recipes", recipes::router())
         .nest("/ingredients", ingredients::router())
         .nest("/settings", settings::router())
         .nest("/stores", stores::router())
         .fallback(async || ApiError::NotFound)
-        .with_state(pool)
+        .with_state(state)
 }

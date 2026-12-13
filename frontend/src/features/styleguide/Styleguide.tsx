@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { CostSummary } from "@/components/CostSummary";
 import { IngredientRow, IngredientRowSkeleton } from "@/components/IngredientRow";
 import { IngredientRowEditor } from "@/components/IngredientRowEditor";
+import { Rating } from "@/components/Rating";
 import { RecipeCard, RecipeCardSkeleton } from "@/components/RecipeCard";
 import { Button } from "@/components/ui/Button";
 import { Field, Select, TextArea } from "@/components/ui/Field";
@@ -11,7 +12,7 @@ import { Flag } from "@/components/ui/Flag";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
-import { Tag } from "@/components/ui/Tag";
+import { Tag, TagToggle } from "@/components/ui/Tag";
 import pizza from "./pizza.svg";
 
 const noop = () => undefined;
@@ -63,6 +64,7 @@ export function Styleguide() {
     name: "Olive oil",
     prep: "divided",
   });
+  const [rating, setRating] = useState<number | null>(4);
 
   return (
     <div className="flex flex-col gap-10">
@@ -123,13 +125,25 @@ export function Styleguide() {
             <Panel title="Ingredients, editing" action={edit("ingredients")}>
               <ul>
                 <IngredientRow name="Basil" quantity={{ display: "6 leaves" }} />
-                <IngredientRowEditor value={line} onChange={setLine} onDone={noop} />
-                <IngredientRowEditor value={line} onChange={setLine} onDone={noop} busy />
                 <IngredientRowEditor
-                  value={{ min: "", max: "", unit: "", name: "", prep: "" }}
+                  value={line}
+                  onChange={setLine}
+                  onDone={noop}
+                  drag={{ index: 1, count: 3, onMove: noop }}
+                  suggestions={[]}
+                  onPick={noop}
+                  onRemove={noop}
+                  status="Linked to Olive oil"
+                />
+                <IngredientRowEditor
+                  value={{ min: "some", max: "", unit: "", name: "", prep: "" }}
                   onChange={noop}
                   onDone={noop}
-                  error="Could not save. Check your connection and try again."
+                  drag={{ index: 2, count: 3, onMove: noop }}
+                  suggestions={[]}
+                  onPick={noop}
+                  onRemove={noop}
+                  errors={{ min: "Use a number" }}
                 />
               </ul>
             </Panel>
@@ -143,6 +157,24 @@ export function Styleguide() {
                 { tone: "unverified", text: "Uses unverified data: Olive oil" },
               ]}
             />
+            <CostSummary
+              issues={["Butter", "Flour", "Salt", "Yeast"].map((name) => ({
+                tone: "missing",
+                text: `Missing price: ${name}`,
+              }))}
+            />
+            <Rating value={rating} onChange={setRating} />
+            <div className="flex flex-wrap gap-2">
+              <TagToggle state="off" count={4} onClick={noop}>
+                dinner
+              </TagToggle>
+              <TagToggle state="on" count={2} onClick={noop}>
+                italian
+              </TagToggle>
+              <TagToggle state="not" count={1} onClick={noop}>
+                spicy
+              </TagToggle>
+            </div>
           </div>
         </div>
       </Group>
@@ -186,17 +218,18 @@ export function Styleguide() {
           <RecipeCard
             to="/"
             title="Weeknight pizza"
-            image={pizza}
+            image={{ small: pizza, full: pizza }}
             time="1 h 55 min"
-            costPerServing="$1.62"
+            cost="$1.62 per serving"
+            favorite
             tags={["italian", "weeknight"]}
           />
           <RecipeCard
             to="/"
             title="Pizza dough that rests overnight in the fridge"
-            image={pizza}
+            image={{ small: pizza, full: pizza }}
             time="9 h"
-            costPerServing="$0.23+"
+            cost="$0.23 per serving"
             costIncomplete
             tags={["basics"]}
           />

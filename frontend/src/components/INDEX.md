@@ -10,12 +10,15 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `Checkbox`: native checkbox with a 44 px label.
 - `ConfirmButton`: first press asks, second does it. For deleting.
 - `Segmented`: pick one of a few visible options.
+- `Sheet`: bottom sheet opened by `trigger`, for phone filters.
+- `Combobox`: text box with suggestions. Anything else can still be typed.
 - `Panel`: titled bordered block. Edit button goes in `action`. Children own their padding.
 - `Message`: stands in for empty or failed content. `tone` empty, error. Offer the next step in `action`.
 - `Skeleton`: loading line. `width` full, half, third.
 - `Hint`: text with a tooltip on hover, focus and tap.
 - `Flag`: icon and text. `tone` missing (red), unverified (amber).
-- `Tag`: tag pill.
+- `Tag`: tag pill. `TagToggle`: the same as a filter, off, on or not.
+- `LinkButton` (in `Button`): a link that looks like a button.
 
 ## Compositions (`components`)
 
@@ -24,6 +27,10 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `Quantity`: rounded amount, with the exact value in a `Hint` when they differ.
 - `IngredientRow`, `IngredientRowSkeleton`: one recipe line inside a `<ul>`.
 - `IngredientRowEditor`: the same line while being edited.
+- `DragHandle`: drag or arrow keys to reorder a list's rows.
+- `Rating`: five stars.
+- `Markdown`: formatted notes and steps.
+- `TimerBar`, `TimerButton`: kitchen timers that follow you between pages.
 - `CostSummary`: total, per serving and issues. A `missing` issue turns it into a red "+" lower bound.
 - `RecipeCard`, `RecipeCardSkeleton`: library card.
 
@@ -31,11 +38,16 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 
 - `change.ts`: `useChange` wraps every save and refreshes the whole screen after it.
 - `ingredients.ts`: list, save (creates without an `id`), set price, verify or unverify, delete.
+- `recipes.ts`: list, one, save, delete, rate, favorite, upload a photo.
 - `settings.ts`: `useSettings`, `useChangeSettings`, `useStores`, `useStoreName`, save and delete a store.
 
 ## Helpers (`lib`)
 
 - `number.ts`: `parseNumber` (typed text), `formatNumber`, `formatMoney`.
+- `recipe.ts`: amount, cost, time and title as text.
+- `units/display.ts`: canonical amount to text. `units/parse.ts`: typed line to amount.
+- `units/fraction.ts`: read and write "1 1/2". `list.ts`: move or replace in a list.
+- `stored.ts`: a value kept in this browser and shared. `timers.ts` is built on it.
 - `units/units.ts`: `units` (kind and factor of each unit), `unitNames`.
 
 ## Showing a state on the styleguide

@@ -1,0 +1,185 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+// Fixed data, so these screenshots only change when the design does.
+const cost = {
+  total: { low: 6.29, high: 6.48 },
+  per_serving: { low: 1.57, high: 1.62 },
+  optional: null,
+  incomplete: true,
+  issues: [
+    { tone: "missing", message: "Missing price: Parmesan", ingredient_id: 4, recipe_id: null },
+    {
+      tone: "unverified",
+      message: "Uses unverified data: Olive oil",
+      ingredient_id: 3,
+      recipe_id: null,
+    },
+  ],
+  active_minutes: 45,
+  passive_minutes: 610,
+};
+const recipe = {
+  id: 1,
+  title: "Weeknight pizza",
+  description: "Thin, crisp and quick once the dough is made.",
+  notes: "Freezes well.\n\n- Use a **hot** stone\n- Rest the dough",
+  source: "https://www.example.com/pizza",
+  rating: 4,
+  is_favorite: true,
+  servings: 4,
+  servings_unit: null,
+  yield_qty: null,
+  yield_kind: null,
+  yield_unit: null,
+  density_g_per_ml: null,
+  active_minutes: 25,
+  passive_minutes: 90,
+  tags: ["dinner", "italian"],
+  images: [],
+  created_at: "2026-01-02T00:00:00Z",
+  updated_at: "2026-01-02T00:00:00Z",
+  cost,
+};
+const blank = {
+  recipe_id: 1,
+  ingredient_id: null,
+  sub_recipe_id: null,
+  free_text: null,
+  name: null,
+  group_label: null,
+  prep_note: null,
+  optional: null,
+  qty_mode: "exact",
+  qty_min: null,
+  qty_max: null,
+  entered_unit: null,
+  display_override: null,
+  density_g_per_ml: null,
+  each_weight_g: null,
+  is_liquid: null,
+  default_unit: null,
+  default_unit_system: null,
+  cost: null,
+  issues: [],
+  batches: null,
+};
+const lines = [
+  {
+    ...blank,
+    sub_recipe_id: 2,
+    name: "Pizza dough",
+    qty_min: 500,
+    entered_unit: "g",
+    cost: { low: 0.92, high: 0.92 },
+    batches: 0.5,
+  },
+  {
+    ...blank,
+    ingredient_id: 2,
+    name: "Mozzarella",
+    prep_note: "torn",
+    qty_min: 225,
+    entered_unit: "g",
+    cost: { low: 3.48, high: 3.48 },
+  },
+  {
+    ...blank,
+    ingredient_id: 3,
+    name: "Olive oil",
+    prep_note: "divided",
+    qty_mode: "range",
+    qty_min: 15,
+    qty_max: 30,
+    entered_unit: "tbsp",
+    cost: { low: 0.19, high: 0.38 },
+    issues: [cost.issues[1]],
+  },
+  {
+    ...blank,
+    ingredient_id: 4,
+    name: "Parmesan",
+    group_label: "To finish",
+    prep_note: "finely grated",
+    qty_min: 28.35,
+    entered_unit: "oz",
+    issues: [cost.issues[0]],
+  },
+  {
+    ...blank,
+    ingredient_id: 5,
+    name: "Flaky salt",
+    group_label: "To finish",
+    qty_mode: "to_taste",
+  },
+];
+const steps = [
+  { text: "Heat the oven to 250 °C with a stone inside.", timer_minutes: 45, is_passive: true },
+  { text: "Stretch the dough, then add sauce and cheese.", timer_minutes: null, is_passive: null },
+];
+const others = [
+  {
+    ...recipe,
+    id: 2,
+    title: "Pizza dough",
+    tags: ["basics"],
+    rating: null,
+    is_favorite: false,
+    cost: { ...cost, incomplete: false, issues: [] },
+  },
+  {
+    ...recipe,
+    id: 3,
+    title: null,
+    tags: [],
+    is_favorite: false,
+    cost: {
+      ...cost,
+      total: { low: 0, high: 0 },
+      per_serving: null,
+      active_minutes: 0,
+      passive_minutes: 0,
+    },
+  },
+];
+const summary = (r: object) => ({ ...r, line_names: [], ingredient_ids: [] });
+
+async function check(page: Page, name: string) {
+  // Bars that stick to the screen would cover the middle of a full-page screenshot.
+  await page.addStyleTag({ content: "nav, footer { position: static !important }" });
+  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(extra).toBeLessThanOrEqual(0);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/recipes", (route) =>
+    route.fulfill({ json: [recipe, ...others].map(summary) }),
+  );
+  await page.route("**/api/recipes/1", (route) =>
+    route.fulfill({ json: { ...recipe, lines, steps, used_in: [{ id: 3, title: null }] } }),
+  );
+  await page.route("**/api/ingredients", (route) => route.fulfill({ json: [] }));
+});
+
+test("library", async ({ page }) => {
+  await page.goto("/?tag=dinner&not=basics&any=1");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.goto("/");
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await check(page, "library");
+});
+
+test("recipe", async ({ page }) => {
+  await page.goto("/recipes/1");
+  await expect(page.getByLabel("Prices from")).toContainText("Pasadena");
+  await check(page, "recipe");
+});
+
+test("editor", async ({ page }) => {
+  await page.goto("/recipes/1/edit");
+  await page.getByRole("button", { name: /^Edit .*Olive oil/ }).click();
+  await check(page, "editor");
+});

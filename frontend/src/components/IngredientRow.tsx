@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Quantity, type QuantityText } from "@/components/Quantity";
 import { Flag, type FlagTone } from "@/components/ui/Flag";
@@ -8,20 +9,22 @@ const row =
 
 type Props = {
   name: string;
-  quantity?: QuantityText;
+  quantity?: QuantityText | undefined;
   /** Links the name, for sub-recipes. */
-  to?: string;
-  prep?: string;
-  cost?: string;
-  flag?: { tone: FlagTone; text: string };
+  to?: string | undefined;
+  prep?: string | undefined;
+  cost?: ReactNode;
+  flag?: { tone: FlagTone; text: string } | undefined;
+  /** Below the line, at full width. */
+  children?: ReactNode;
 };
 
 /** One line of a recipe. Render inside a `<ul>`. */
-export function IngredientRow({ name, quantity, to, prep, cost, flag }: Props) {
+export function IngredientRow({ name, quantity, to, prep, cost, flag, children }: Props) {
   return (
     <li className={row}>
       <span className="font-semibold tabular-nums">{quantity && <Quantity {...quantity} />}</span>
-      <span className="min-w-0">
+      <span className="min-w-0 wrap-anywhere">
         {to === undefined ? (
           name
         ) : (
@@ -37,6 +40,7 @@ export function IngredientRow({ name, quantity, to, prep, cost, flag }: Props) {
           <Flag tone={flag.tone}>{flag.text}</Flag>
         </div>
       )}
+      {children !== undefined && <div className="col-span-full">{children}</div>}
     </li>
   );
 }

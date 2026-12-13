@@ -3,13 +3,21 @@ import type { ErrorBody } from "./types/ErrorBody";
 type Options = { method?: "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown };
 
 /** Calls `/api{path}` and returns its JSON. Throws with the server's message on failure. */
-export async function api<T = undefined>(path: string, { method, body }: Options = {}): Promise<T> {
+export function api<T = undefined>(path: string, { method, body }: Options = {}): Promise<T> {
   const init: RequestInit = {};
   if (method) init.method = method;
   if (body !== undefined) {
     init.body = JSON.stringify(body);
     init.headers = { "Content-Type": "application/json" };
   }
+  return send<T>(path, init);
+}
+
+/** Posts a file as it is. */
+export const upload = <T>(path: string, file: File) =>
+  send<T>(path, { method: "POST", body: file });
+
+async function send<T>(path: string, init: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init).catch(() => {
     throw new Error("Could not reach the server. Check your connection and try again.");
   });

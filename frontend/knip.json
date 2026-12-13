@@ -1,4 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/app/main.tsx"]
+  "entry": ["src/app/main.tsx"],
+  "ignore": ["src/lib/api/types/**"]
 }

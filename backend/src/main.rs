@@ -1,4 +1,7 @@
-use recipe_manager::{app, db, shared::config::Config};
+use recipe_manager::{
+    app, db,
+    shared::{config::Config, photos::Photos, state::AppState},
+};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -14,9 +17,15 @@ async fn main() -> anyhow::Result<()> {
 
     db::ingredients::seed(&pool, &db::ingredients::starter_seeds()).await?;
 
+    std::fs::create_dir_all(&config.images_dir)?;
+    let photos = Photos(config.images_dir);
+    photos
+        .delete(&db::images::delete_abandoned(&pool).await?)
+        .await;
+
     let listener = tokio::net::TcpListener::bind(&config.listen_addr).await?;
     tracing::info!("listening on {}", config.listen_addr);
-    axum::serve(listener, app(pool, &config.static_dir))
+    axum::serve(listener, app(AppState { pool, photos }, &config.static_dir))
         .with_graceful_shutdown(shutdown())
         .await?;
     Ok(())
