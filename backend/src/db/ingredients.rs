@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{FromRow, PgPool, types::Json};
+use sqlx::{FromRow, PgConnection, PgPool, types::Json};
 use ts_rs::TS;
 
 use crate::domain::units::{Unit, UnitSystem, price_per_base};
 
-#[derive(Serialize, FromRow, TS)]
+/// An ingredient with its price at the selected store.
+#[derive(Clone, Debug, Serialize, FromRow, TS)]
 #[ts(export)]
 pub struct Ingredient {
     pub id: i32,
@@ -15,14 +16,20 @@ pub struct Ingredient {
     pub notes: Option<String>,
     pub density_g_per_ml: Option<f64>,
     pub each_weight_g: Option<f64>,
+    /// Shown in ml rather than grams when reading in metric.
+    pub is_liquid: Option<bool>,
     pub default_unit_system: Option<UnitSystem>,
     pub default_unit: Option<Unit>,
+    pub verified: Option<bool>,
+    /// The store the next four fields belong to.
+    pub store_id: Option<i32>,
     pub price: Option<f64>,
     pub price_per_amount: Option<f64>,
     pub price_per_unit: Option<Unit>,
     /// Derived: price per g, ml or item.
     pub price_per_base: Option<f64>,
-    pub verified: Option<bool>,
+    /// The selected store does not sell it.
+    pub unavailable: Option<bool>,
 }
 
 /// What the user can edit. Saving replaces every field, so anything left out is cleared.
@@ -36,41 +43,74 @@ pub struct IngredientInput {
     pub notes: Option<String>,
     pub density_g_per_ml: Option<f64>,
     pub each_weight_g: Option<f64>,
+    pub is_liquid: Option<bool>,
     pub default_unit_system: Option<UnitSystem>,
     pub default_unit: Option<Unit>,
+    #[serde(flatten)]
+    #[ts(flatten)]
+    pub price: PriceInput,
+}
+
+/// One ingredient's price at one store.
+#[derive(Default, Deserialize, TS)]
+#[serde(default)]
+#[ts(export, optional_fields = nullable)]
+pub struct PriceInput {
+    /// The store the user was looking at. Without one, the selected store.
+    pub store_id: Option<i32>,
     pub price: Option<f64>,
     pub price_per_amount: Option<f64>,
     pub price_per_unit: Option<Unit>,
+    pub unavailable: Option<bool>,
+}
+
+/// `SELECT` for `Ingredient`, with whatever follows the joins.
+macro_rules! select {
+    ($rest:literal) => {
+        concat!(
+            "SELECT i.*, s.id AS store_id, p.price, p.price_per_amount, p.price_per_unit,
+                 p.price_per_base, p.unavailable
+             FROM ingredients i
+             LEFT JOIN stores s
+                 ON to_jsonb(s.id) = (SELECT value FROM settings WHERE key = 'store_id')
+             LEFT JOIN ingredient_prices p ON p.ingredient_id = i.id AND p.store_id = s.id ",
+            $rest
+        )
+    };
 }
 
 pub async fn list(pool: &PgPool) -> sqlx::Result<Vec<Ingredient>> {
-    sqlx::query_as("SELECT * FROM ingredients ORDER BY lower(name) NULLS FIRST, id")
+    sqlx::query_as(select!("ORDER BY lower(i.name) NULLS FIRST, i.id"))
         .fetch_all(pool)
+        .await
+}
+
+pub async fn get(db: &mut PgConnection, id: i32) -> sqlx::Result<Ingredient> {
+    sqlx::query_as(select!("WHERE i.id = $1"))
+        .bind(id)
+        .fetch_one(db)
         .await
 }
 
 /// The user typed it in, so it counts as verified.
 pub async fn create(pool: &PgPool, input: &IngredientInput) -> sqlx::Result<Ingredient> {
-    sqlx::query_as(
-        "INSERT INTO ingredients (name, aliases, category, notes, density_g_per_ml, each_weight_g,
-             default_unit_system, default_unit, price, price_per_amount, price_per_unit,
-             price_per_base, verified, verified_at, source)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true, now(), 'user')
-         RETURNING *",
+    let mut tx = pool.begin().await?;
+    let id = insert_named(&mut tx, None).await?;
+    write(&mut tx, id, input).await?;
+    set_price(&mut tx, id, &input.price).await?;
+    let saved = get(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(saved)
+}
+
+/// A new ingredient of the user's with only a name.
+pub async fn insert_named(db: &mut PgConnection, name: Option<&str>) -> sqlx::Result<i32> {
+    sqlx::query_scalar(
+        "INSERT INTO ingredients (name, verified, verified_at, source)
+         VALUES ($1, true, now(), 'user') RETURNING id",
     )
-    .bind(&input.name)
-    .bind(input.aliases.as_ref().map(Json))
-    .bind(&input.category)
-    .bind(&input.notes)
-    .bind(input.density_g_per_ml)
-    .bind(input.each_weight_g)
-    .bind(input.default_unit_system)
-    .bind(input.default_unit)
-    .bind(input.price)
-    .bind(input.price_per_amount)
-    .bind(input.price_per_unit)
-    .bind(input.price_per_base())
-    .fetch_one(pool)
+    .bind(name)
+    .fetch_one(db)
     .await
 }
 
@@ -81,16 +121,25 @@ pub async fn update(
     input: &IngredientInput,
     verify: bool,
 ) -> sqlx::Result<Ingredient> {
-    sqlx::query_as(
+    let mut tx = pool.begin().await?;
+    write(&mut tx, id, input).await?;
+    set_price(&mut tx, id, &input.price).await?;
+    if verify {
+        set_verified(&mut tx, id, true).await?;
+    }
+    let saved = get(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(saved)
+}
+
+async fn write(db: &mut PgConnection, id: i32, input: &IngredientInput) -> sqlx::Result<()> {
+    // RETURNING makes a missing row an error instead of a silent no-op.
+    sqlx::query(
         "UPDATE ingredients SET
              name = $1, aliases = $2, category = $3, notes = $4, density_g_per_ml = $5,
-             each_weight_g = $6, default_unit_system = $7, default_unit = $8, price = $9,
-             price_per_amount = $10, price_per_unit = $11, price_per_base = $12,
-             verified = verified OR $13,
-             verified_at = CASE WHEN $13 THEN now() ELSE verified_at END,
+             each_weight_g = $6, is_liquid = $7, default_unit_system = $8, default_unit = $9,
              updated_at = now()
-         WHERE id = $14
-         RETURNING *",
+         WHERE id = $10 RETURNING id",
     )
     .bind(&input.name)
     .bind(input.aliases.as_ref().map(Json))
@@ -98,25 +147,54 @@ pub async fn update(
     .bind(&input.notes)
     .bind(input.density_g_per_ml)
     .bind(input.each_weight_g)
+    .bind(input.is_liquid)
     .bind(input.default_unit_system)
     .bind(input.default_unit)
+    .bind(id)
+    .fetch_one(db)
+    .await?;
+    Ok(())
+}
+
+/// Does nothing when no store is given or selected.
+pub async fn set_price(db: &mut PgConnection, id: i32, input: &PriceInput) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO ingredient_prices (ingredient_id, store_id, price, price_per_amount,
+             price_per_unit, price_per_base, unavailable)
+         SELECT $1, s.id, $3, $4, $5, $6, $7 FROM stores s
+         WHERE to_jsonb(s.id) = coalesce(
+             to_jsonb($2::integer), (SELECT value FROM settings WHERE key = 'store_id'))
+         ON CONFLICT (ingredient_id, store_id) DO UPDATE SET
+             price = excluded.price, price_per_amount = excluded.price_per_amount,
+             price_per_unit = excluded.price_per_unit, price_per_base = excluded.price_per_base,
+             unavailable = excluded.unavailable, updated_at = now()",
+    )
+    .bind(id)
+    .bind(input.store_id)
     .bind(input.price)
     .bind(input.price_per_amount)
     .bind(input.price_per_unit)
-    .bind(input.price_per_base())
-    .bind(verify)
-    .bind(id)
-    .fetch_one(pool)
-    .await
+    .bind(price_per_base(
+        input.price,
+        input.price_per_amount,
+        input.price_per_unit,
+    ))
+    .bind(input.unavailable)
+    .execute(db)
+    .await?;
+    Ok(())
 }
 
-pub async fn verify(pool: &PgPool, id: i32) -> sqlx::Result<Ingredient> {
-    sqlx::query_as(
-        "UPDATE ingredients SET verified = true, verified_at = now() WHERE id = $1 RETURNING *",
+pub async fn set_verified(db: &mut PgConnection, id: i32, verified: bool) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE ingredients SET verified = $2, verified_at = CASE WHEN $2 THEN now() END
+         WHERE id = $1 RETURNING id",
     )
     .bind(id)
-    .fetch_one(pool)
-    .await
+    .bind(verified)
+    .fetch_one(db)
+    .await?;
+    Ok(())
 }
 
 /// Returns false when there was nothing to delete.
@@ -128,12 +206,6 @@ pub async fn delete(pool: &PgPool, id: i32) -> sqlx::Result<bool> {
     Ok(done.rows_affected() > 0)
 }
 
-impl IngredientInput {
-    fn price_per_base(&self) -> Option<f64> {
-        price_per_base(self.price, self.price_per_amount, self.price_per_unit)
-    }
-}
-
 #[derive(Deserialize)]
 pub struct Seed {
     pub key: String,
@@ -142,6 +214,7 @@ pub struct Seed {
     pub category: String,
     pub density_g_per_ml: Option<f64>,
     pub each_weight_g: Option<f64>,
+    pub is_liquid: bool,
     pub notes: String,
 }
 
@@ -165,8 +238,8 @@ pub async fn seed(pool: &PgPool, seeds: &[Seed]) -> sqlx::Result<()> {
         }
         sqlx::query(
             "INSERT INTO ingredients (seed_key, name, aliases, category, density_g_per_ml,
-                 each_weight_g, notes, verified, source)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, false, 'seed')
+                 each_weight_g, is_liquid, notes, verified, source)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, 'seed')
              ON CONFLICT DO NOTHING",
         )
         .bind(&seed.key)
@@ -175,6 +248,7 @@ pub async fn seed(pool: &PgPool, seeds: &[Seed]) -> sqlx::Result<()> {
         .bind(&seed.category)
         .bind(seed.density_g_per_ml)
         .bind(seed.each_weight_g)
+        .bind(seed.is_liquid)
         .bind(&seed.notes)
         .execute(&mut *tx)
         .await?;

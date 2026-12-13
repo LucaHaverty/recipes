@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
+import { StorePicker } from "@/components/StorePicker";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
@@ -11,6 +12,7 @@ import { useIngredients } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { type Filter, filterIngredients, filters } from "./filter";
 import { IngredientForm } from "./IngredientForm";
+import { PriceList } from "./PriceList";
 import { IngredientTableRow } from "./IngredientTableRow";
 
 const columns = ["Category", "Price", "1 cup weighs", "One weighs"];
@@ -20,13 +22,15 @@ export function IngredientsPage() {
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState<number | "new">();
   const search = params.get("q") ?? "";
+  const pricing = params.has("prices");
   const filter = filters.find((f) => f.value === params.get("show"))?.value ?? "all";
 
-  const show = (next: { q?: string; show?: Filter }) => {
-    const merged = { q: search, show: filter, ...next };
+  const show = (next: { q?: string; show?: Filter; pricing?: boolean }) => {
+    const merged = { q: search, show: filter, pricing, ...next };
     const query = new URLSearchParams();
     if (merged.q) query.set("q", merged.q);
     if (merged.show !== "all") query.set("show", merged.show);
+    if (merged.pricing) query.set("prices", "");
     setParams(query, { replace: true });
   };
   const close = () => {
@@ -92,7 +96,7 @@ export function IngredientsPage() {
       </div>
     );
   } else if (shown.length > 0) {
-    content = table(shown);
+    content = pricing ? <PriceList ingredients={shown} /> : table(shown);
   } else if (data.length === 0) {
     content = <Message title="No ingredients yet">Add one with just a name to start.</Message>;
   } else {
@@ -116,6 +120,17 @@ export function IngredientsPage() {
         >
           <Plus aria-hidden className="size-4" />
           Add
+        </Button>
+      </div>
+      <div className="grid grid-cols-[1fr_auto] items-end gap-3 lg:max-w-md">
+        <StorePicker />
+        <Button
+          aria-pressed={pricing}
+          onClick={() => {
+            show({ pricing: !pricing });
+          }}
+        >
+          {pricing ? "Done" : "Set prices"}
         </Button>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">

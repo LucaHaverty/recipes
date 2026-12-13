@@ -27,6 +27,7 @@ fn butter_seed() -> Seed {
         category: "Dairy".into(),
         density_g_per_ml: Some(0.96),
         each_weight_g: None,
+        is_liquid: false,
         notes: "Source".into(),
     }
 }
@@ -113,11 +114,22 @@ async fn the_verify_action_changes_nothing_else(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn verifying_can_be_undone(pool: PgPool) {
+    let saved = create(&pool, json!({ "name": "Flour" })).await;
+    let uri = format!("{URI}/{}/unverify", saved["id"]);
+    let (status, undone) = call(&pool, Method::POST, &uri, Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(undone["verified"], false);
+}
+
+#[sqlx::test]
 async fn missing_ingredients_are_404s(pool: PgPool) {
     for (method, uri) in [
         (Method::PUT, "/api/ingredients/99"),
         (Method::DELETE, "/api/ingredients/99"),
         (Method::POST, "/api/ingredients/99/verify"),
+        (Method::POST, "/api/ingredients/99/unverify"),
+        (Method::PUT, "/api/ingredients/99/price"),
     ] {
         let (status, _) = call(&pool, method, uri, json!({})).await;
         assert_eq!(status, StatusCode::NOT_FOUND);

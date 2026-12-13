@@ -1,4 +1,6 @@
 pub mod ingredients;
+pub mod settings;
+pub mod stores;
 
 use std::time::Duration;
 

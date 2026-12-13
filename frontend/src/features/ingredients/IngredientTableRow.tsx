@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import type { ReactNode } from "react";
+import { ErrorText } from "@/components/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Flag } from "@/components/ui/Flag";
 import { useVerifyIngredient } from "@/lib/api/ingredients";
@@ -7,7 +8,9 @@ import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { formatMoney, formatNumber } from "@/lib/number";
 import { cupWeight } from "./draft";
 
-function priceText({ price, price_per_amount: amount, price_per_unit: unit }: Ingredient) {
+function priceText(ingredient: Ingredient) {
+  const { price, price_per_amount: amount, price_per_unit: unit } = ingredient;
+  if (ingredient.unavailable) return "Unavailable";
   if (price === null) return "No price";
   if (unit === null) return `${formatMoney(price)}, no unit`;
   if (unit === "each" && (amount ?? 1) === 1) return `${formatMoney(price)} each`;
@@ -38,11 +41,7 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
             <Flag tone="unverified">Unverified</Flag>
           </span>
         )}
-        {verify.error && (
-          <p role="alert" className="text-sm font-normal text-danger">
-            {verify.error.message}
-          </p>
-        )}
+        <ErrorText error={verify.error} />
       </th>
       <Wide>{ingredient.category ?? "–"}</Wide>
       <Wide>{priceText(ingredient)}</Wide>
@@ -55,7 +54,7 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
               aria-label={`Verify ${name}`}
               busy={verify.isPending}
               onClick={() => {
-                verify.mutate(ingredient.id);
+                verify.mutate({ id: ingredient.id, verified: true });
               }}
             >
               Verify

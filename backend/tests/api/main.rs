@@ -1,4 +1,5 @@
 mod ingredients;
+mod stores;
 
 use std::path::Path;
 

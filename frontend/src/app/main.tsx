@@ -4,8 +4,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { Home } from "./Home";
 import { Shell } from "./Shell";
+import { applySavedTheme } from "./theme";
+
+applySavedTheme();
 
 const router = createBrowserRouter([
   {
@@ -18,6 +22,7 @@ const router = createBrowserRouter([
         }),
       },
       { path: "ingredients", element: <IngredientsPage /> },
+      { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <Home /> },
     ],
   },

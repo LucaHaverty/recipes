@@ -7,9 +7,10 @@ export const filters = [
 ] as const;
 export type Filter = (typeof filters)[number]["value"];
 
-/** No usable price, or no way to convert between units. */
+/** No usable price where it is sold, or no way to convert between units. */
 const needsData = (i: Ingredient) =>
-  i.price_per_base === null || (i.density_g_per_ml === null && i.each_weight_g === null);
+  (i.price_per_base === null && !i.unavailable) ||
+  (i.density_g_per_ml === null && i.each_weight_g === null);
 
 export function filterIngredients(all: readonly Ingredient[], filter: Filter, search: string) {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);

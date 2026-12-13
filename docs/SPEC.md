@@ -17,8 +17,13 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - `name` (unique when set), `aliases` (jsonb; used in search and autocomplete), `category` (grocery section), `notes`
 - `density_g_per_ml`, `each_weight_g`
 - `default_unit_system` (`metric`|`imperial`|`auto` = global setting), `default_unit` (hard override)
-- `price`, `price_per_amount`, `price_per_unit` (any unit: g, kg, oz, lb, ml, l, tsp, tbsp, cup, each), `price_per_base` (derived and stored: per g, ml or each)
+- `is_liquid`: metric shows ml instead of g
 - `verified`, `verified_at`, `source` (`seed`|`user`), `seed_key`
+
+**stores:** `name`. One is selected app-wide (`store_id` setting). The first is Pasadena.
+**ingredient_prices** (one per ingredient and store): `price`, `price_per_amount`, `price_per_unit` (any unit: g, kg, oz, lb, ml, l, tsp, tbsp, cup, each), `price_per_base` (derived and stored: per g, ml or each), `unavailable`
+- Every price, cost and availability flag uses the selected store. Switching it switches them all.
+- No price at the selected store, or marked unavailable there, is a red flag on any recipe using it.
 
 **recipes**
 - `title`, `description`, `notes` (markdown), `source` (URL or book), `rating`, `is_favorite`
@@ -42,6 +47,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - Seed about 30 common ingredients (up to 100 later) with density, each-weight, category and a source cited in `notes`. They load unverified.
 - Re-seeding inserts only new `seed_key`s and never overwrites.
 - Ingredients I create are verified immediately.
+- **Mark unverified** undoes it.
 - Only my **Verify** action verifies (on each row, detail view, and inline where it appears). Editing doesn't; the form offers **Save & verify**. No "verify all".
 - Unverified data is still used, and results from it are amber.
 
@@ -83,6 +89,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 | Problem | Message |
 |---|---|
 | No price | "Missing price: Butter" (links to ingredient) |
+| Unavailable at the selected store | "Unavailable at Pasadena: Butter" |
 | Conversion needs density | "Missing density: Flour" |
 | No quantity on an ingredient line | "No quantity: Olive oil" |
 | Sub-recipe incomplete or no yield | Drill-down naming the sub-recipe and cause |

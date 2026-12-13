@@ -1,6 +1,6 @@
 import type { ErrorBody } from "./types/ErrorBody";
 
-type Options = { method?: "POST" | "PUT" | "DELETE"; body?: unknown };
+type Options = { method?: "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown };
 
 /** Calls `/api{path}` and returns its JSON. Throws with the server's message on failure. */
 export async function api<T = undefined>(path: string, { method, body }: Options = {}): Promise<T> {

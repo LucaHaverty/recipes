@@ -1,5 +1,6 @@
 import { BookOpen, Carrot, Settings, ShoppingCart } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
+import { useTheme } from "./theme";
 
 const links = [
   { to: "/", label: "Recipes", Icon: BookOpen },
@@ -10,6 +11,7 @@ const links = [
 
 /** Page frame: bottom nav on phones, top bar on desktop. */
 export function Shell() {
+  useTheme();
   return (
     <div className="flex min-h-dvh flex-col lg:flex-col-reverse lg:justify-end">
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-8">

@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { ErrorText } from "@/components/ErrorText";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Field, Select, TextArea } from "@/components/ui/Field";
-import { useDeleteIngredient, useSaveIngredient } from "@/lib/api/ingredients";
+import { useDeleteIngredient, useSaveIngredient, useVerifyIngredient } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
-import { unitNames } from "@/lib/units/units";
 import { type Draft, type DraftErrors, fromDraft, toDraft } from "./draft";
+import { PriceFields, unitOptions } from "./PriceFields";
 
 type Props = {
   /** Leave out to add a new one. */
@@ -16,26 +19,24 @@ type Props = {
 export function IngredientForm({ ingredient, categories, onClose }: Props) {
   const [draft, setDraft] = useState(() => toDraft(ingredient));
   const [errors, setErrors] = useState<DraftErrors>({});
-  const [confirming, setConfirming] = useState(false);
   const save = useSaveIngredient();
   const remove = useDeleteIngredient();
-  const busy = save.isPending || remove.isPending;
-  const failure = save.error ?? remove.error;
+  const verify = useVerifyIngredient();
+  const busy = save.isPending || remove.isPending || verify.isPending;
 
-  const submit = (verify: boolean) => {
+  const submit = (andVerify: boolean) => {
     const { input, errors: found } = fromDraft(draft, ingredient);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    save.mutate({ id: ingredient?.id, input, verify }, { onSuccess: onClose });
+    save.mutate({ id: ingredient?.id, input, verify: andVerify }, { onSuccess: onClose });
   };
-  const bind = (field: keyof Draft) => ({
+  const bind = (field: Exclude<keyof Draft, "liquid" | "unavailable">) => ({
     value: draft[field],
     error: errors[field],
     onChange: (e: { target: { value: string } }) => {
       setDraft({ ...draft, [field]: e.target.value });
     },
   });
-  const unitOptions = unitNames.map((unit) => <option key={unit}>{unit}</option>);
 
   return (
     <form
@@ -57,14 +58,13 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
           ))}
         </datalist>
       </div>
-      <div className="grid grid-cols-3 gap-4">
-        <Field label="Price ($)" inputMode="decimal" {...bind("price")} />
-        <Field label="For amount" inputMode="decimal" placeholder="1" {...bind("amount")} />
-        <Select label="Unit" {...bind("unit")}>
-          <option value="">None</option>
-          {unitOptions}
-        </Select>
-      </div>
+      <PriceFields
+        value={draft}
+        errors={errors}
+        onChange={(price) => {
+          setDraft({ ...draft, ...price });
+        }}
+      />
       <div className="grid grid-cols-2 items-end gap-4 lg:grid-cols-4">
         <Field label="1 cup weighs (g)" inputMode="decimal" {...bind("cupWeight")} />
         <Field label="One weighs (g)" inputMode="decimal" {...bind("eachWeight")} />
@@ -78,13 +78,17 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
           {unitOptions}
         </Select>
       </div>
+      <Checkbox
+        checked={draft.liquid}
+        onChange={(liquid) => {
+          setDraft({ ...draft, liquid });
+        }}
+      >
+        Liquid, so show ml instead of grams in metric
+      </Checkbox>
       <TextArea label="Notes" {...bind("notes")} />
 
-      {failure && (
-        <p role="alert" className="text-danger">
-          {failure.message}
-        </p>
-      )}
+      <ErrorText error={save.error ?? remove.error ?? verify.error} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" busy={busy}>
           Save
@@ -102,20 +106,27 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        {ingredient && (
+        {ingredient?.verified && (
           <Button
             variant="ghost"
             disabled={busy}
             onClick={() => {
-              if (confirming) remove.mutate(ingredient.id, { onSuccess: onClose });
-              else setConfirming(true);
-            }}
-            onBlur={() => {
-              setConfirming(false);
+              verify.mutate({ id: ingredient.id, verified: false }, { onSuccess: onClose });
             }}
           >
-            {confirming ? "Tap again to delete" : "Delete"}
+            Mark unverified
           </Button>
+        )}
+        {ingredient && (
+          <ConfirmButton
+            confirm="Tap again to delete"
+            disabled={busy}
+            onConfirm={() => {
+              remove.mutate(ingredient.id, { onSuccess: onClose });
+            }}
+          >
+            Delete
+          </ConfirmButton>
         )}
       </div>
     </form>

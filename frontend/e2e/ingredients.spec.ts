@@ -20,6 +20,10 @@ test("filter to unverified and verify a starter ingredient", async ({ page }) =>
   await page.getByRole("radio", { name: "All" }).click();
   await expect(row(page, name)).toBeVisible();
   await expect(row(page, name)).not.toContainText("Unverified");
+
+  await page.getByRole("button", { name: `Edit ${name}` }).click();
+  await page.getByRole("button", { name: "Mark unverified" }).click();
+  await expect(row(page, name)).toContainText("Unverified");
 });
 
 test("add an ingredient with only a name, then price it", async ({ page }) => {
@@ -96,6 +100,9 @@ test("the screen looks right and is accessible", async ({ page }) => {
     price_per_unit: null,
     price_per_base: null,
     verified: true,
+    is_liquid: null,
+    store_id: 1,
+    unavailable: null,
   };
   const dairy = { category: "Dairy and eggs" };
   const json = [
@@ -103,6 +110,7 @@ test("the screen looks right and is accessible", async ({ page }) => {
     { ...blank, id: 2, name: "All-purpose flour", density_g_per_ml: 0.5, verified: false },
     { ...blank, ...dairy, id: 3, name: "Butter", price: 4.5, price_per_unit: "lb" },
     { ...blank, ...dairy, id: 4, name: "Egg", price: 0.35, price_per_unit: "each" },
+    { ...blank, id: 5, name: "Saffron", unavailable: true },
   ];
   await page.route("**/api/ingredients", (route) => route.fulfill({ json }));
   await page.goto("/ingredients");

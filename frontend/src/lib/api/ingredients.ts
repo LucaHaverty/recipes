@@ -1,22 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useChange } from "./change";
 import { api } from "./client";
 import type { Ingredient } from "./types/Ingredient";
 import type { IngredientInput } from "./types/IngredientInput";
+import type { PriceInput } from "./types/PriceInput";
 
-const key = ["ingredients"];
-
-export function useIngredients() {
-  return useQuery({ queryKey: key, queryFn: () => api<Ingredient[]>("/ingredients") });
-}
-
-/** Runs a change, then waits for the refreshed list so the screen never shows old data. */
-function useChange<Input, Output>(mutationFn: (input: Input) => Promise<Output>) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
-  });
-}
+export const useIngredients = () =>
+  useQuery({ queryKey: ["ingredients"], queryFn: () => api<Ingredient[]>("/ingredients") });
 
 type Save = { id: number | undefined; input: IngredientInput; verify?: boolean };
 
@@ -31,8 +21,15 @@ export const useSaveIngredient = () =>
         }),
   );
 
+export const useSetPrice = () =>
+  useChange(({ id, price }: { id: number; price: PriceInput }) =>
+    api<Ingredient>(`/ingredients/${id}/price`, { method: "PUT", body: price }),
+  );
+
 export const useVerifyIngredient = () =>
-  useChange((id: number) => api<Ingredient>(`/ingredients/${id}/verify`, { method: "POST" }));
+  useChange(({ id, verified }: { id: number; verified: boolean }) =>
+    api<Ingredient>(`/ingredients/${id}/${verified ? "verify" : "unverify"}`, { method: "POST" }),
+  );
 
 export const useDeleteIngredient = () =>
   useChange((id: number) => api(`/ingredients/${id}`, { method: "DELETE" }));

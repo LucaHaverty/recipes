@@ -8,15 +8,20 @@ use serde::Deserialize;
 use sqlx::PgPool;
 
 use crate::{
-    db::ingredients::{self as db, Ingredient, IngredientInput},
-    shared::error::{ApiError, ApiResult},
+    db::ingredients::{self as db, Ingredient, IngredientInput, PriceInput},
+    shared::{
+        error::{ApiError, ApiResult},
+        input::{name_taken, non_blank, not_negative, text},
+    },
 };
 
 pub fn router() -> Router<PgPool> {
     Router::new()
         .route("/", get(list).post(create))
         .route("/{id}", put(update).delete(delete))
+        .route("/{id}/price", put(set_price))
         .route("/{id}/verify", post(verify))
+        .route("/{id}/unverify", post(unverify))
 }
 
 async fn list(State(pool): State<PgPool>) -> ApiResult<Json<Vec<Ingredient>>> {
@@ -30,7 +35,7 @@ async fn create(
     let input = clean(input)?;
     let saved = db::create(&pool, &input)
         .await
-        .map_err(|e| name_taken(e, &input))?;
+        .map_err(|e| taken(e, &input))?;
     Ok((StatusCode::CREATED, Json(saved)))
 }
 
@@ -49,12 +54,38 @@ async fn update(
     let input = clean(input)?;
     let saved = db::update(&pool, id, &input, query.verify)
         .await
-        .map_err(|e| name_taken(e, &input))?;
+        .map_err(|e| taken(e, &input))?;
     Ok(Json(saved))
 }
 
-async fn verify(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<Json<Ingredient>> {
-    Ok(Json(db::verify(&pool, id).await?))
+async fn set_price(
+    State(pool): State<PgPool>,
+    Path(id): Path<i32>,
+    Json(input): Json<PriceInput>,
+) -> ApiResult<Json<Ingredient>> {
+    check_price(&input)?;
+    let mut db = pool.acquire().await?;
+    db::get(&mut db, id).await?;
+    db::set_price(&mut db, id, &input).await?;
+    Ok(Json(db::get(&mut db, id).await?))
+}
+
+async fn verify(pool: State<PgPool>, id: Path<i32>) -> ApiResult<Json<Ingredient>> {
+    set_verified(pool, id, true).await
+}
+
+async fn unverify(pool: State<PgPool>, id: Path<i32>) -> ApiResult<Json<Ingredient>> {
+    set_verified(pool, id, false).await
+}
+
+async fn set_verified(
+    State(pool): State<PgPool>,
+    Path(id): Path<i32>,
+    verified: bool,
+) -> ApiResult<Json<Ingredient>> {
+    let mut db = pool.acquire().await?;
+    db::set_verified(&mut db, id, verified).await?;
+    Ok(Json(db::get(&mut db, id).await?))
 }
 
 async fn delete(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<StatusCode> {
@@ -65,39 +96,33 @@ async fn delete(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<St
     }
 }
 
-/// Blank text becomes missing. Numbers may be missing but not negative.
 fn clean(mut input: IngredientInput) -> ApiResult<IngredientInput> {
-    for text in [&mut input.name, &mut input.category, &mut input.notes] {
-        *text = text.as_deref().and_then(non_blank);
-    }
+    text(&mut input.name);
+    text(&mut input.category);
+    text(&mut input.notes);
     input.aliases = input
         .aliases
         .map(|all| all.iter().filter_map(|a| non_blank(a)).collect());
-
-    for (label, value) in [
-        ("Price", input.price),
-        ("Price amount", input.price_per_amount),
+    check_price(&input.price)?;
+    not_negative(&[
         ("Density", input.density_g_per_ml),
         ("Weight of one", input.each_weight_g),
-    ] {
-        if value.is_some_and(|v| v < 0.0) {
-            return Err(ApiError::Invalid(format!("{label} cannot be negative")));
-        }
-    }
+    ])?;
     Ok(input)
 }
 
-fn non_blank(text: &str) -> Option<String> {
-    let trimmed = text.trim();
-    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+fn check_price(input: &PriceInput) -> ApiResult<()> {
+    not_negative(&[
+        ("Price", input.price),
+        ("Price amount", input.price_per_amount),
+    ])
 }
 
-fn name_taken(error: sqlx::Error, input: &IngredientInput) -> ApiError {
-    let constraint = error.as_database_error().and_then(|e| e.constraint());
-    match (constraint, &input.name) {
-        (Some("ingredients_name_key"), Some(name)) => {
-            ApiError::Conflict(format!("You already have an ingredient called {name}"))
-        }
-        _ => error.into(),
-    }
+fn taken(error: sqlx::Error, input: &IngredientInput) -> ApiError {
+    name_taken(
+        error,
+        "ingredients_name_key",
+        "an ingredient",
+        input.name.as_deref(),
+    )
 }

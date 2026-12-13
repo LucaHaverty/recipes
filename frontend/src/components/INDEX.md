@@ -7,6 +7,8 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `Button`: `variant` default, primary (one per view), ghost. `size` md, icon (needs `aria-label`). `busy`.
 - `Field`: labelled text input. `hideLabel`, `error`.
 - `Select`, `TextArea`: the same frame around a native select (pass `<option>`s) or a growing text box.
+- `Checkbox`: native checkbox with a 44 px label.
+- `ConfirmButton`: first press asks, second does it. For deleting.
 - `Segmented`: pick one of a few visible options.
 - `Panel`: titled bordered block. Edit button goes in `action`. Children own their padding.
 - `Message`: stands in for empty or failed content. `tone` empty, error. Offer the next step in `action`.
@@ -17,6 +19,8 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 
 ## Compositions (`components`)
 
+- `ErrorText`: why the last action failed, or nothing.
+- `StorePicker`: switches the store whose prices are used app-wide.
 - `Quantity`: rounded amount, with the exact value in a `Hint` when they differ.
 - `IngredientRow`, `IngredientRowSkeleton`: one recipe line inside a `<ul>`.
 - `IngredientRowEditor`: the same line while being edited.
@@ -25,8 +29,9 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 
 ## Data hooks (`lib/api`)
 
-- `ingredients.ts`: `useIngredients`, `useSaveIngredient` (creates without an `id`), `useVerifyIngredient`,
-  `useDeleteIngredient`. Copy this file for the next resource.
+- `change.ts`: `useChange` wraps every save and refreshes the whole screen after it.
+- `ingredients.ts`: list, save (creates without an `id`), set price, verify or unverify, delete.
+- `settings.ts`: `useSettings`, `useChangeSettings`, `useStores`, `useStoreName`, save and delete a store.
 
 ## Helpers (`lib`)
 

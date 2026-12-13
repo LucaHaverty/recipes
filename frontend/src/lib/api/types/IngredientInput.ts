@@ -5,4 +5,8 @@ import type { UnitSystem } from "./UnitSystem";
 /**
  * What the user can edit. Saving replaces every field, so anything left out is cleared.
  */
-export type IngredientInput = { name?: string | null, aliases?: Array<string> | null, category?: string | null, notes?: string | null, density_g_per_ml?: number | null, each_weight_g?: number | null, default_unit_system?: UnitSystem | null, default_unit?: Unit | null, price?: number | null, price_per_amount?: number | null, price_per_unit?: Unit | null, };
+export type IngredientInput = { name?: string | null, aliases?: Array<string> | null, category?: string | null, notes?: string | null, density_g_per_ml?: number | null, each_weight_g?: number | null, is_liquid?: boolean | null, default_unit_system?: UnitSystem | null, default_unit?: Unit | null, 
+/**
+ * The store the user was looking at. Without one, the selected store.
+ */
+store_id?: number | null, price?: number | null, price_per_amount?: number | null, price_per_unit?: Unit | null, unavailable?: boolean | null, };

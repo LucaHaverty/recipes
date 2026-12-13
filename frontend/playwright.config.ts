@@ -2,6 +2,9 @@ import { defineConfig } from "@playwright/test";
 
 const port = 3100;
 const ci = !!process.env.CI;
+const phone = { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true };
+const desktop = { viewport: { width: 1280, height: 800 } };
+const appWide = "app-wide.spec.ts";
 
 // Runs the real backend, serving the built frontend, against the dev database.
 // `scripts/check --all` builds the frontend and recreates the `e2e` database first.
@@ -14,11 +17,16 @@ export default defineConfig({
   ignoreSnapshots: ci,
   use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
   projects: [
+    { name: "phone", use: phone, testIgnore: appWide },
+    { name: "desktop", use: desktop, testIgnore: appWide },
+    // These change settings every other test would see, so they run last, one after the other.
+    { name: "app-wide-phone", use: phone, testMatch: appWide, dependencies: ["phone", "desktop"] },
     {
-      name: "phone",
-      use: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true },
+      name: "app-wide-desktop",
+      use: desktop,
+      testMatch: appWide,
+      dependencies: ["app-wide-phone"],
     },
-    { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {
     command: "cargo run --quiet",

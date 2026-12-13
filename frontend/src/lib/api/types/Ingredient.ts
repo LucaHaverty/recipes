@@ -2,8 +2,23 @@
 import type { Unit } from "./Unit";
 import type { UnitSystem } from "./UnitSystem";
 
-export type Ingredient = { id: number, name: string | null, aliases: Array<string> | null, category: string | null, notes: string | null, density_g_per_ml: number | null, each_weight_g: number | null, default_unit_system: UnitSystem | null, default_unit: Unit | null, price: number | null, price_per_amount: number | null, price_per_unit: Unit | null, 
+/**
+ * An ingredient with its price at the selected store.
+ */
+export type Ingredient = { id: number, name: string | null, aliases: Array<string> | null, category: string | null, notes: string | null, density_g_per_ml: number | null, each_weight_g: number | null, 
+/**
+ * Shown in ml rather than grams when reading in metric.
+ */
+is_liquid: boolean | null, default_unit_system: UnitSystem | null, default_unit: Unit | null, verified: boolean | null, 
+/**
+ * The store the next four fields belong to.
+ */
+store_id: number | null, price: number | null, price_per_amount: number | null, price_per_unit: Unit | null, 
 /**
  * Derived: price per g, ml or item.
  */
-price_per_base: number | null, verified: boolean | null, };
+price_per_base: number | null, 
+/**
+ * The selected store does not sell it.
+ */
+unavailable: boolean | null, };
