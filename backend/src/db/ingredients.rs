@@ -220,6 +220,43 @@ pub async fn delete(pool: &PgPool, id: i32) -> sqlx::Result<bool> {
     Ok(done.rows_affected() > 0)
 }
 
+/// Moves everything that uses `id` over to `into`, fills what `into` is missing, and keeps the old
+/// name as another name for it.
+pub async fn merge(pool: &PgPool, id: i32, into: i32) -> sqlx::Result<Ingredient> {
+    let mut tx = pool.begin().await?;
+    for sql in [
+        "UPDATE recipe_lines SET ingredient_id = $2 WHERE ingredient_id = $1",
+        "UPDATE shopping_items SET ingredient_id = $2 WHERE ingredient_id = $1",
+        // A price the kept ingredient already has wins.
+        "DELETE FROM ingredient_prices kept USING ingredient_prices old
+         WHERE kept.ingredient_id = $2 AND old.ingredient_id = $1 AND old.store_id = kept.store_id
+             AND kept.price IS NULL AND kept.unavailable IS NOT TRUE",
+        "INSERT INTO ingredient_prices
+         SELECT $2, store_id, price, price_per_amount, price_per_unit, price_per_base, unavailable,
+             updated_at
+         FROM ingredient_prices WHERE ingredient_id = $1 ON CONFLICT DO NOTHING",
+        "UPDATE ingredients kept SET
+             aliases = coalesce(kept.aliases, '[]') || jsonb_strip_nulls(jsonb_build_array(old.name))
+                 || coalesce(old.aliases, '[]'),
+             category = coalesce(kept.category, old.category),
+             notes = coalesce(kept.notes, old.notes),
+             density_g_per_ml = coalesce(kept.density_g_per_ml, old.density_g_per_ml),
+             each_weight_g = coalesce(kept.each_weight_g, old.each_weight_g),
+             is_liquid = coalesce(kept.is_liquid, old.is_liquid),
+             updated_at = now()
+         FROM ingredients old WHERE kept.id = $2 AND old.id = $1",
+    ] {
+        sqlx::query(sql).bind(id).bind(into).execute(&mut *tx).await?;
+    }
+    sqlx::query("DELETE FROM ingredients WHERE id = $1 RETURNING id")
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let kept = get(&mut tx, into).await?;
+    tx.commit().await?;
+    Ok(kept)
+}
+
 #[derive(Deserialize)]
 pub struct Seed {
     pub key: String,

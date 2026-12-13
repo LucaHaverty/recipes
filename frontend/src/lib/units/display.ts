@@ -25,6 +25,21 @@ export type DisplayOptions = {
   digits: number;
 };
 
+/** Facts as the API names them. */
+export const toFacts = (from: {
+  density_g_per_ml: number | null;
+  each_weight_g: number | null;
+  is_liquid: boolean | null;
+  default_unit: Unit | null;
+  default_unit_system: UnitSystem | null;
+}): Facts => ({
+  density: from.density_g_per_ml,
+  eachWeight: from.each_weight_g,
+  isLiquid: from.is_liquid ?? false,
+  defaultUnit: from.default_unit,
+  defaultSystem: from.default_unit_system,
+});
+
 export type Shown = {
   display: string;
   exact?: string[];

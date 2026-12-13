@@ -31,5 +31,11 @@ export const useVerifyIngredient = () =>
     api<Ingredient>(`/ingredients/${id}/${verified ? "verify" : "unverify"}`, { method: "POST" }),
   );
 
+/** Everything that used `id` uses `into` from then on. */
+export const useMergeIngredient = () =>
+  useChange(({ id, into }: { id: number; into: number }) =>
+    api<Ingredient>(`/ingredients/${id}/merge/${into}`, { method: "POST" }),
+  );
+
 export const useDeleteIngredient = () =>
   useChange((id: number) => api(`/ingredients/${id}`, { method: "DELETE" }));

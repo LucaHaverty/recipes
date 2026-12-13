@@ -28,6 +28,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `IngredientRow`, `IngredientRowSkeleton`: one recipe line inside a `<ul>`.
 - `IngredientRowEditor`: the same line while being edited.
 - `DragHandle`: drag or arrow keys to reorder a list's rows.
+- `QuickAdd`: text box that adds a line on Enter, or many on paste.
 - `Rating`: five stars.
 - `Markdown`: formatted notes and steps.
 - `TimerBar`, `TimerButton`: kitchen timers that follow you between pages.
@@ -39,6 +40,8 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `change.ts`: `useChange` wraps every save and refreshes the whole screen after it.
 - `ingredients.ts`: list, save (creates without an `id`), set price, verify or unverify, delete.
 - `recipes.ts`: list, one, save, delete, rate, favorite, upload a photo.
+- `shopping.ts`: list (refreshed every 5 s), add, add a recipe, check off, remove.
+- `tags.ts`: list, rename or merge, delete.
 - `settings.ts`: `useSettings`, `useChangeSettings`, `useStores`, `useStoreName`, save and delete a store.
 
 ## Helpers (`lib`)
@@ -47,6 +50,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `recipe.ts`: amount, cost, time and title as text.
 - `units/display.ts`: canonical amount to text. `units/parse.ts`: typed line to amount.
 - `units/fraction.ts`: read and write "1 1/2". `list.ts`: move or replace in a list.
+- `match.ts`: find or suggest an ingredient or recipe by name.
 - `stored.ts`: a value kept in this browser and shared. `timers.ts` is built on it.
 - `units/units.ts`: `units` (kind and factor of each unit), `unitNames`.
 

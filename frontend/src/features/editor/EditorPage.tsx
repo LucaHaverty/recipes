@@ -15,7 +15,7 @@ import { readUnit, unitWords } from "@/lib/units/parse";
 import { unitInfo } from "@/lib/units/units";
 import { type Draft, emptyDraft, findErrors, toCopy, toDraft, toInput } from "./draft";
 import { IngredientsEditor } from "./IngredientsEditor";
-import { findTarget, knownNames } from "./match";
+import { findTarget, knownNames } from "@/lib/match";
 import { PhotosEditor } from "./PhotosEditor";
 import { StepsEditor } from "./StepsEditor";
 import { TagsEditor } from "./TagsEditor";

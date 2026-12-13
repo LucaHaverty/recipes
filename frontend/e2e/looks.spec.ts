@@ -183,3 +183,38 @@ test("editor", async ({ page }) => {
   await page.getByRole("button", { name: /^Edit .*Olive oil/ }).click();
   await check(page, "editor");
 });
+
+test("cook mode", async ({ page }) => {
+  await page.goto("/recipes/1/cook");
+  await page.getByRole("checkbox", { name: "Step 1 done" }).check();
+  await check(page, "cook");
+});
+
+test("shopping list", async ({ page }) => {
+  const item = {
+    ids: [1],
+    ingredient_id: 1,
+    name: "Flour",
+    category: "Baking",
+    amounts: [{ kind: "weight", min: 1120, max: 1240, entered_unit: "g" }],
+    recipes: ["Pizza dough", "Weeknight pizza"],
+    checked: false,
+    unavailable: false,
+    density_g_per_ml: null,
+    each_weight_g: null,
+    is_liquid: null,
+    default_unit: null,
+    default_unit_system: null,
+  };
+  const json = [
+    item,
+    { ...item, ids: [2], name: "Saffron", category: "Spices", amounts: [], unavailable: true },
+    { ...item, ids: [3], name: "Foil", category: null, amounts: [], recipes: [] },
+    { ...item, ids: [4], name: "Salt", category: "Baking", amounts: [], checked: true },
+  ];
+  await page.route("**/api/shopping", (route) => route.fulfill({ json }));
+  await page.goto("/shopping");
+  await expect(page.getByText("Unavailable at Pasadena")).toBeVisible();
+  await expect(page.getByLabel("Shopping at")).toContainText("Pasadena");
+  await check(page, "shopping");
+});

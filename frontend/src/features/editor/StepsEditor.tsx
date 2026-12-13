@@ -4,7 +4,7 @@ import { Field, TextArea } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { moved, replaced } from "@/lib/list";
 import { addSteps, type Draft, type StepDraft } from "./draft";
-import { QuickAdd } from "./QuickAdd";
+import { QuickAdd } from "@/components/QuickAdd";
 import type { Change } from "./useDraft";
 
 type Props = {

@@ -3,7 +3,9 @@ mod images;
 mod ingredients;
 mod recipes;
 mod settings;
+mod shopping;
 mod stores;
+mod tags;
 
 use axum::{Router, routing::get};
 use tower_http::services::ServeDir;
@@ -18,6 +20,8 @@ pub fn api(state: AppState) -> Router {
         .nest("/recipes", recipes::router())
         .nest("/ingredients", ingredients::router())
         .nest("/settings", settings::router())
+        .nest("/shopping", shopping::router())
+        .nest("/tags", tags::router())
         .nest("/stores", stores::router())
         .fallback(async || ApiError::NotFound)
         .with_state(state)

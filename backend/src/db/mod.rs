@@ -2,7 +2,9 @@ pub mod images;
 pub mod ingredients;
 pub mod recipes;
 pub mod settings;
+pub mod shopping;
 pub mod stores;
+pub mod tags;
 
 use std::time::Duration;
 

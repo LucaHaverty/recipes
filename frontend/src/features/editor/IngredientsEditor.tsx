@@ -11,8 +11,8 @@ import type { Unit } from "@/lib/api/types/Unit";
 import { moved, replaced } from "@/lib/list";
 import { unitNames } from "@/lib/units/units";
 import { addLines, type Draft, type GroupDraft, type LineDraft } from "./draft";
-import { findTarget, type Known, suggest } from "./match";
-import { QuickAdd } from "./QuickAdd";
+import { findTarget, type Known, suggest } from "@/lib/match";
+import { QuickAdd } from "@/components/QuickAdd";
 import type { Change } from "./useDraft";
 
 function linkStatus(line: LineDraft, known: readonly Known[]) {

@@ -21,6 +21,7 @@ pub fn router() -> Router<AppState> {
         .route("/", get(list).post(create))
         .route("/{id}", put(update).delete(delete))
         .route("/{id}/price", put(set_price))
+        .route("/{id}/merge/{into}", post(merge))
         .route("/{id}/verify", post(verify))
         .route("/{id}/unverify", post(unverify))
 }
@@ -87,6 +88,18 @@ async fn set_verified(
     let mut db = pool.acquire().await?;
     db::set_verified(&mut db, id, verified).await?;
     Ok(Json(db::get(&mut db, id).await?))
+}
+
+async fn merge(
+    State(pool): State<PgPool>,
+    Path((id, into)): Path<(i32, i32)>,
+) -> ApiResult<Json<Ingredient>> {
+    if id == into {
+        return Err(ApiError::Invalid("Pick a different ingredient".into()));
+    }
+    // Checked first, so a wrong address reads as missing and not as a database error.
+    db::get(&mut *pool.acquire().await?, into).await?;
+    Ok(Json(db::merge(&pool, id, into).await?))
 }
 
 async fn delete(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<StatusCode> {

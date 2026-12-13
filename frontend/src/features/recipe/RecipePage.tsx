@@ -11,6 +11,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tag } from "@/components/ui/Tag";
 import { useDeleteRecipe, useFavoriteRecipe, useRateRecipe, useRecipe } from "@/lib/api/recipes";
+import { useShopRecipe } from "@/lib/api/shopping";
 import type { RecipeDetail } from "@/lib/api/types/RecipeDetail";
 import { hasCost, minutesText, recipeTitle } from "@/lib/recipe";
 import { CostPanel } from "./CostPanel";
@@ -52,6 +53,31 @@ export function RecipePage() {
   }
   if (!recipe) return <Skeleton width="half" />;
   return <Recipe key={recipe.id} recipe={recipe} />;
+}
+
+/** Adds the ingredients at the scale on screen. */
+function ToShoppingList({ id, scale }: { id: number; scale: number }) {
+  const add = useShopRecipe();
+  return (
+    <span className="flex items-center print:hidden">
+      <ErrorText error={add.error} />
+      {add.isSuccess ? (
+        <LinkButton to="/shopping" variant="ghost">
+          Added, see list
+        </LinkButton>
+      ) : (
+        <Button
+          variant="ghost"
+          busy={add.isPending}
+          onClick={() => {
+            add.mutate({ id, scale });
+          }}
+        >
+          Add to shopping list
+        </Button>
+      )}
+    </span>
+  );
 }
 
 function Recipe({ recipe }: { recipe: RecipeDetail }) {
@@ -112,7 +138,10 @@ function Recipe({ recipe }: { recipe: RecipeDetail }) {
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
           <Photos images={recipe.images} title={title} />
-          <Panel title="Ingredients">
+          <Panel
+            title="Ingredients"
+            action={recipe.lines.length > 0 && <ToShoppingList id={recipe.id} scale={view.scale} />}
+          >
             <div className="border-b border-line print:hidden">
               <ScaleControls
                 servings={recipe.servings}

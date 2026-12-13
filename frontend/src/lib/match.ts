@@ -1,8 +1,7 @@
-import type { Suggestion } from "@/components/ui/Combobox";
-import type { Ingredient } from "@/lib/api/types/Ingredient";
-import type { RecipeSummary } from "@/lib/api/types/RecipeSummary";
-import { recipeTitle } from "@/lib/recipe";
-import { toSingular } from "@/lib/units/count";
+import type { Ingredient } from "./api/types/Ingredient";
+import type { RecipeSummary } from "./api/types/RecipeSummary";
+import { recipeTitle } from "./recipe";
+import { toSingular } from "./units/count";
 
 /** What a line can point at. */
 export type Target = { kind: "ingredient" | "recipe"; id: number };
@@ -42,11 +41,11 @@ export function findTarget(name: string, known: readonly Known[]): Target | unde
     ?.target;
 }
 
+/** Fits the suggestions of a `Combobox`. */
+type Match = { key: string; label: string; hint?: string; target: Target };
+
 /** Names starting with `typed` first, then names containing every word of it. */
-export function suggest(
-  typed: string,
-  known: readonly Known[],
-): (Suggestion & { target: Target })[] {
+export function suggest(typed: string, known: readonly Known[]): Match[] {
   const wanted = typed.trim().toLowerCase();
   if (!wanted) return [];
   const words = wanted.split(/\s+/);

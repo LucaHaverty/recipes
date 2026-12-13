@@ -11,7 +11,7 @@ use crate::db::{
 };
 
 /// Sub-recipes nested deeper than this are not followed.
-const MAX_DEPTH: usize = 12;
+pub const MAX_DEPTH: usize = 12;
 
 /// Low and high ends. They differ only when a line has a range.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, TS)]

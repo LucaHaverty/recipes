@@ -13,7 +13,7 @@ export function QuickAdd({ label, placeholder, help, onAdd }: Props) {
   };
   return (
     <form
-      className="flex flex-col gap-1 border-t border-line p-4"
+      className="flex flex-col gap-1 p-4 not-first:border-t not-first:border-line"
       onSubmit={(e) => {
         e.preventDefault();
         add(text);

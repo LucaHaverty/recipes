@@ -3,7 +3,7 @@ import type { Line } from "./api/types/Line";
 import type { RecipeCost } from "./api/types/RecipeCost";
 import type { Settings } from "./api/types/Settings";
 import { formatMoney } from "./number";
-import { type DisplayOptions, showAmount, type Shown } from "./units/display";
+import { type DisplayOptions, showAmount, type Shown, toFacts } from "./units/display";
 import { unitInfo } from "./units/units";
 
 export const recipeTitle = (recipe: { title: string | null }) => recipe.title ?? "Untitled recipe";
@@ -38,13 +38,7 @@ export function showLine(line: Line, options: DisplayOptions, scale = 1): Shown 
   return showAmount(
     { min, max: line.qty_max, kind: unitInfo(line.entered_unit).kind },
     { enteredUnit: line.entered_unit, override: line.display_override },
-    {
-      density: line.density_g_per_ml,
-      eachWeight: line.each_weight_g,
-      isLiquid: line.is_liquid ?? false,
-      defaultUnit: line.default_unit,
-      defaultSystem: line.default_unit_system,
-    },
+    toFacts(line),
     options,
     scale,
   );

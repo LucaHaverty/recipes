@@ -8,7 +8,7 @@ import { toSingular } from "@/lib/units/count";
 import { editText, parseAmount } from "@/lib/units/fraction";
 import { parseLine, readUnit } from "@/lib/units/parse";
 import { unitInfo, units } from "@/lib/units/units";
-import type { Target } from "./match";
+import type { Target } from "@/lib/match";
 
 /** One ingredient line, exactly as typed. Parsed on save, so nothing typed is ever rejected. */
 export type LineDraft = {

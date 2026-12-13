@@ -5,15 +5,9 @@ use axum::{
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::{body, call, get, send};
+use crate::{body, call, get, ok, send};
 
 const URI: &str = "/api/recipes";
-
-async fn ok(pool: &PgPool, method: Method, uri: &str, json: Value) -> Value {
-    let (status, reply) = call(pool, method, uri, json).await;
-    assert!(status.is_success(), "{uri}: {status} {reply}");
-    reply
-}
 
 async fn create(pool: &PgPool, recipe: Value) -> Value {
     ok(pool, Method::POST, URI, recipe).await

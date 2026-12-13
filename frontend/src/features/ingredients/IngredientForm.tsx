@@ -7,6 +7,7 @@ import { Field, Select, TextArea } from "@/components/ui/Field";
 import { useDeleteIngredient, useSaveIngredient, useVerifyIngredient } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { type Draft, type DraftErrors, fromDraft, toDraft } from "./draft";
+import { MergeInto } from "./MergeInto";
 import { PriceFields, unitOptions } from "./PriceFields";
 
 type Props = {
@@ -88,6 +89,7 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
       </Checkbox>
       <TextArea label="Notes" {...bind("notes")} />
 
+      {ingredient && <MergeInto ingredient={ingredient} onDone={onClose} />}
       <ErrorText error={save.error ?? remove.error ?? verify.error} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" busy={busy}>

@@ -2,13 +2,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::call;
-
-async fn ok(pool: &PgPool, method: Method, uri: &str, json: Value) -> Value {
-    let (status, reply) = call(pool, method, uri, json).await;
-    assert!(status.is_success(), "{uri}: {status} {reply}");
-    reply
-}
+use crate::{call, ok};
 
 async fn select(pool: &PgPool, store: &Value) {
     let change = json!({ "store_id": store["id"] });

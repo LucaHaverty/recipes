@@ -1,6 +1,8 @@
 mod ingredients;
 mod recipes;
+mod shopping;
 mod stores;
+mod tags;
 
 use std::path::Path;
 
@@ -48,6 +50,13 @@ async fn call(pool: &PgPool, method: Method, uri: &str, json: Value) -> (StatusC
         status,
         serde_json::from_str(&body(res).await).unwrap_or(Value::Null),
     )
+}
+
+/// `call` for requests that must succeed.
+async fn ok(pool: &PgPool, method: Method, uri: &str, json: Value) -> Value {
+    let (status, reply) = call(pool, method, uri, json).await;
+    assert!(status.is_success(), "{uri}: {status} {reply}");
+    reply
 }
 
 #[sqlx::test]

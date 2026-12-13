@@ -164,3 +164,38 @@ async fn a_seed_does_not_clash_with_my_own(pool: PgPool) {
     assert_eq!(all.len(), 1);
     assert_eq!(all[0]["price"], 4.0);
 }
+
+#[sqlx::test]
+async fn merging_moves_recipes_and_fills_gaps(pool: PgPool) {
+    let keep = create(
+        &pool,
+        json!({ "name": "Scallion", "aliases": ["green onion"] }),
+    )
+    .await;
+    let old = create(
+        &pool,
+        json!({ "name": "Spring onion", "aliases": ["salad onion"], "density_g_per_ml": 0.4,
+            "price": 1, "price_per_unit": "each" }),
+    )
+    .await;
+    let recipe = json!({ "lines": [{ "ingredient_id": old["id"], "qty_min": 1 }] });
+    let (_, recipe) = call(&pool, Method::POST, "/api/recipes", recipe).await;
+    let uri = format!("{URI}/{}/merge/{}", old["id"], keep["id"]);
+    let (status, kept) = call(&pool, Method::POST, &uri, Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(kept["name"], "Scallion");
+    assert_eq!(
+        kept["aliases"],
+        json!(["green onion", "Spring onion", "salad onion"])
+    );
+    assert_eq!(kept["density_g_per_ml"], 0.4);
+    assert_eq!(kept["price"], 1.0);
+    assert_eq!(kept["used_in"], 1);
+    let uri = format!("/api/recipes/{}", recipe["id"]);
+    let (_, recipe) = call(&pool, Method::GET, &uri, Value::Null).await;
+    assert_eq!(recipe["lines"][0]["name"], "Scallion");
+
+    let uri = format!("{URI}/{0}/merge/{0}", keep["id"]);
+    let (status, _) = call(&pool, Method::POST, &uri, Value::Null).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}

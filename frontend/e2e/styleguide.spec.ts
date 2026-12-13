@@ -2,13 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  // The saved theme arrives with the settings and would undo the choice made here.
   await page.goto("/styleguide");
+  await page.waitForFunction(() => localStorage.getItem("theme") !== null);
   await page.getByRole("heading", { name: "Styleguide" }).waitFor();
 });
 
 for (const theme of ["Dark", "Light"]) {
   test(`${theme.toLowerCase()} theme looks right and is accessible`, async ({ page }) => {
     await page.getByRole("radio", { name: theme }).click();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", theme.toLowerCase());
     // A sticky nav would cover the middle of a full-page screenshot.
     await page.addStyleTag({ content: "nav { position: static !important }" });
     await expect(page).toHaveScreenshot(`styleguide-${theme.toLowerCase()}.png`, {

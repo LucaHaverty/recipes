@@ -6,6 +6,7 @@ import { Panel } from "@/components/ui/Panel";
 import { useChangeSettings, useSettings } from "@/lib/api/settings";
 import type { Settings } from "@/lib/api/types/Settings";
 import { StoresPanel } from "./StoresPanel";
+import { TagsPanel } from "./TagsPanel";
 
 const numbers = (values: number[], text: (value: number) => string) =>
   values.map((value) => ({ value, label: text(value) }));
@@ -73,35 +74,38 @@ export function SettingsPage() {
           </Panel>
           <StoresPanel />
         </div>
-        <Panel title="Display">
-          {error && !data && (
-            <Message tone="error" title="Could not load settings">
-              {error.message}
-            </Message>
-          )}
-          {data && (
-            <div className="flex flex-col gap-4 p-4">
-              {choices.map(({ key, label, options }) => (
-                <Select
-                  key={key}
-                  label={label}
-                  value={String(data[key])}
-                  onChange={(e) => {
-                    const picked = options.find((o) => String(o.value) === e.target.value);
-                    if (picked) change.mutate({ [key]: picked.value });
-                  }}
-                >
-                  {options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              ))}
-              <ErrorText error={change.error} />
-            </div>
-          )}
-        </Panel>
+        <div className="flex flex-col gap-4 lg:gap-6">
+          <Panel title="Display">
+            {error && !data && (
+              <Message tone="error" title="Could not load settings">
+                {error.message}
+              </Message>
+            )}
+            {data && (
+              <div className="flex flex-col gap-4 p-4">
+                {choices.map(({ key, label, options }) => (
+                  <Select
+                    key={key}
+                    label={label}
+                    value={String(data[key])}
+                    onChange={(e) => {
+                      const picked = options.find((o) => String(o.value) === e.target.value);
+                      if (picked) change.mutate({ [key]: picked.value });
+                    }}
+                  >
+                    {options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                ))}
+                <ErrorText error={change.error} />
+              </div>
+            )}
+          </Panel>
+          <TagsPanel />
+        </div>
       </div>
     </div>
   );
