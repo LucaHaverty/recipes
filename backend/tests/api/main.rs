@@ -6,7 +6,7 @@ mod tags;
 
 use std::path::Path;
 
-use recipe_manager::shared::{photos::Photos, state::AppState};
+use recipe_manager::shared::{backups::Backups, photos::Photos, state::AppState};
 
 use axum::{
     body::Body,
@@ -22,6 +22,7 @@ async fn send(pool: &PgPool, req: Request<Body>) -> Response {
     let state = AppState {
         pool: pool.clone(),
         photos: Photos(std::env::temp_dir()),
+        backups: Backups::default(),
     };
     let app = recipe_manager::app(state, Path::new("tests/static"));
     app.oneshot(req).await.unwrap()
@@ -79,4 +80,12 @@ async fn client_routes_serve_the_frontend(pool: PgPool) {
     let res = get(pool, "/recipes/12").await;
     assert_eq!(res.status(), StatusCode::OK);
     assert!(body(res).await.contains("test shell"));
+}
+
+#[sqlx::test]
+async fn backups_are_off_unless_set_up(pool: PgPool) {
+    let status = ok(&pool, Method::GET, "/api/backups", Value::Null).await;
+    assert_eq!(status["enabled"], false);
+    let res = get(pool, "/api/backups/download").await;
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
 }

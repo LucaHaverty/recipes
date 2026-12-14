@@ -58,6 +58,10 @@ export function readUnit(written: string) {
 const number = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d*\.?\d+\s*[⅛¼⅓⅜½⅝⅔¾⅞]?|[⅛¼⅓⅜½⅝⅔¾⅞])`;
 const quantity = new RegExp(String.raw`^(${number})(?:\s*(?:-|–|—|to|or)\s*(${number}))?\s*`, "i");
 
+const measure = String.raw`(?:about |~)?${number}(?:\s*(?:-|–|to)\s*${number})?[\s-]*(?:g|grams?|kg|ml|l|lit(?:er|re)s?|oz|ounces?|lbs?|pounds?|cups?|tbsp|tablespoons?)\.?`;
+/** The same amount again in other units, as in "1 quart (1L)". */
+const sameAgain = new RegExp(String.raw`^\s*\(${measure}(?:\s*[;,/]\s*${measure})*\)(?=\s|$)`, "i");
+
 /** Reads "1-2 tbsp olive oil, divided". Whatever is not understood stays in the name. */
 export function parseLine(text: string): ParsedLine {
   const line: ParsedLine = {
@@ -81,7 +85,9 @@ export function parseLine(text: string): ParsedLine {
     return rest !== before.trim();
   };
 
-  if (take(/[,(]?\s*\boptional\b\)?/i)) line.optional = true;
+  // Some sites print what each line cost them.
+  take(/\(\s*\$[\d.]+\*?\s*\)|,?\s*\$[\d.]+\*?\s*(?=\))/);
+  if (take(/,?\s*\(\s*optional\s*\)|,?\s*\boptional\b/i)) line.optional = true;
   if (take(/,?\s*\b(?:to|for) taste\b|^to taste\b/i)) line.mode = "to_taste";
   if (take(/^(?:a |1 )?(?:generous |big |small )?pinch(?:es)?(?: of)?\b/i)) line.mode = "pinch";
 
@@ -94,6 +100,12 @@ export function parseLine(text: string): ParsedLine {
       line.max = max ?? null;
       line.mode = line.max === null ? "exact" : "range";
       rest = rest.slice(found[0].length);
+      // "4 medium cloves garlic" and "1 (28-ounce) can tomatoes" keep the size as a note.
+      const size = /^(?:(small|medium|large) |\(([^)]*)\) ?)(?=([a-z]+))/i.exec(rest);
+      if (size && counted.has(toSingular((size[3] ?? "").toLowerCase()))) {
+        prep.push(size[1] ?? size[2] ?? "");
+        rest = rest.slice(size[0].length);
+      }
       const word = /^([a-z-]+\.?)(?=\s|$|,|\()/i.exec(rest)?.[1];
       const unit = word ? readUnit(word) : null;
       // "2 cloves" is garlic's unit, but a bare "2 cans" still needs something to be a can of.
@@ -102,6 +114,7 @@ export function parseLine(text: string): ParsedLine {
         line.min *= unit.times;
         if (line.max !== null) line.max *= unit.times;
         rest = rest.slice(word.length).replace(/^\s*of\b/i, "");
+        if (known.has(word.replace(/\.$/, "").toLowerCase())) rest = rest.replace(sameAgain, "");
       }
     }
   }

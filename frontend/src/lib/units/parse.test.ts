@@ -44,6 +44,33 @@ test.each<[string, Partial<ParsedLine>]>([
   ["• 2 onions", { min: 2, name: "onions" }],
   ["2 limes", { min: 2, name: "limes" }],
   ["1/4 cup/60 ml water", { min: 0.25, name: "cup/60 ml water" }],
+  ["1 quart (1L) low-sodium stock", { min: 4, unit: "cup", name: "low-sodium stock" }],
+  ["1/4 cup (about 25g) minced sage", { min: 0.25, unit: "cup", name: "minced sage" }],
+  [
+    "1 to 1 1/2 ounces gelatin (4 to 6 packets; 30 to 45g)",
+    {
+      mode: "range",
+      min: 1,
+      max: 1.5,
+      unit: "oz",
+      name: "gelatin",
+      prep: "4 to 6 packets; 30 to 45g",
+    },
+  ],
+  ["1 pound (450g) beef (20% fat)", { min: 1, unit: "lb", name: "beef", prep: "20% fat" }],
+  [
+    "1 (28-ounce; 800g) can tomatoes",
+    { min: 1, unit: "can", name: "tomatoes", prep: "28-ounce; 800g" },
+  ],
+  [
+    "4 medium cloves garlic, minced",
+    { min: 4, unit: "clove", name: "garlic", prep: "minced, medium" },
+  ],
+  ["4 oz. lo mein noodles ($1.30)", { min: 4, unit: "oz", name: "lo mein noodles" }],
+  [
+    "1 handful cilantro (optional, $0.10)",
+    { min: 1, unit: "handful", name: "cilantro", optional: true },
+  ],
   ["", { mode: "unspecified" }],
 ])("%j", (text, expected) => {
   expect(parseLine(text)).toEqual(line(expected));

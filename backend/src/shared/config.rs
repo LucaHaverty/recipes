@@ -8,6 +8,8 @@ pub struct Config {
     pub static_dir: PathBuf,
     /// Where photos are kept.
     pub images_dir: PathBuf,
+    /// Where daily backups go. There are none without it.
+    pub backup_dir: Option<PathBuf>,
 }
 
 impl Config {
@@ -21,6 +23,7 @@ impl Config {
             images_dir: env::var("IMAGES_DIR")
                 .unwrap_or_else(|_| "../data/dev-images".into())
                 .into(),
+            backup_dir: env::var("BACKUP_DIR").ok().map(Into::into),
         })
     }
 }

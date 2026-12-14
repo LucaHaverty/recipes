@@ -235,3 +235,20 @@ test("fast changes to search and filters are all kept on a slow device", async (
   // The dough is not a favorite.
   await expect(page.getByText("Nothing matches")).toBeVisible();
 });
+
+test("settings", async ({ page }) => {
+  await page.route("**/api/stores", (route) =>
+    route.fulfill({ json: [{ id: 1, name: "Pasadena" }] }),
+  );
+  await page.route("**/api/backups", (route) =>
+    route.fulfill({ json: { enabled: true, latest: "2026-03-01T08:30:00", failed: true } }),
+  );
+  await page.route("**/api/tags", (route) =>
+    route.fulfill({ json: [{ id: 1, name: "dinner", used_in: 3 }] }),
+  );
+  await page.goto("/settings");
+  await expect(page.getByText("Last backup: March 1, 2026 at 8:30 AM")).toBeVisible();
+  await expect(page.getByText("3 recipes")).toBeVisible();
+  await expect(page.getByLabel("Rename Pasadena")).toBeVisible();
+  await check(page, "settings");
+});

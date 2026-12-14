@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Puts everything back to how it was in a backup. What is there now is backed up first.
+#   scripts/restore                          list the backups
+#   scripts/restore recipes-2026-03-01.zip   restore one from data/backups
+set -euo pipefail
+cd "$(dirname "$0")/.."
+file=${1:-}
+if [[ -z "$file" ]]; then
+  ls data/backups
+  exit
+fi
+[[ "$file" != */* && -f "data/backups/$file" ]] || { echo "data/backups/$file does not exist"; exit 1; }
+
+docker compose up -d --wait postgres
+trap "docker compose up -d app" EXIT # also when something goes wrong
+docker compose stop app
+# In the app's container, as it has the right tools and can write to its folders.
+docker compose run --rm -T --no-deps app bash -s -- "$file" <<'INSIDE'
+set -euo pipefail
+zip=/data/backups/$1
+work=$(mktemp -d)
+before=/data/backups/before-restore-$(date -u +%Y-%m-%d-%H%M%S).sql
+
+unzip -tq "$zip"
+unzip -q "$zip" database.sql -d "$work"
+pg_dump --no-owner --no-privileges --dbname "$DATABASE_URL" </dev/null >"$before"
+echo "Saved what was there as data/backups/${before##*/}"
+
+# All or nothing: an error leaves the database as it was.
+{
+  echo 'SET client_min_messages = warning;'
+  echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+  cat "$work/database.sql"
+} >"$work/restore.sql"
+psql --quiet --set ON_ERROR_STOP=1 --single-transaction --output /dev/null \
+  --file "$work/restore.sql" "$DATABASE_URL" </dev/null
+
+# Photos never change once saved, so ones that are still there can stay.
+unzip -qn "$zip" 'images/*' -d /data || [[ $? == 11 ]] # 11: the backup has no photos
+INSIDE
+echo "Restored $file"

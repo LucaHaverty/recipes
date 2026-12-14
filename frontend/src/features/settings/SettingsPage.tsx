@@ -5,6 +5,7 @@ import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { useChangeSettings, useSettings } from "@/lib/api/settings";
 import type { Settings } from "@/lib/api/types/Settings";
+import { BackupPanel } from "./BackupPanel";
 import { StoresPanel } from "./StoresPanel";
 import { TagsPanel } from "./TagsPanel";
 
@@ -73,6 +74,7 @@ export function SettingsPage() {
             </div>
           </Panel>
           <StoresPanel />
+          <BackupPanel />
         </div>
         <div className="flex flex-col gap-4 lg:gap-6">
           <Panel title="Display">

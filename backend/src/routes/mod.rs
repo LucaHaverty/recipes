@@ -1,3 +1,4 @@
+mod backups;
 mod health;
 mod images;
 mod import;
@@ -16,6 +17,7 @@ use crate::shared::{error::ApiError, state::AppState};
 pub fn api(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health::get))
+        .nest("/backups", backups::router())
         .nest("/images", images::router())
         .nest_service("/images/files", ServeDir::new(&state.photos.0))
         .nest("/import", import::router())
