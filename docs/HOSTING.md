@@ -47,6 +47,19 @@ HTTPS also makes installing the app, and keeping the screen on while cooking, wo
 
 To move existing recipes there, copy a backup into `data/backups` on the server and restore it.
 
+## Deploying by itself
+recipes.lucahaverty.com runs what is on `main`. After a merge, the `check` workflow tests it and
+publishes `ghcr.io/lucahaverty/recipes:latest`. The server looks for a new one every two minutes and
+runs it. It does not build anything itself, as it has only 1 GB of memory.
+
+These are only on the server:
+
+- `~/recipes`: the app and its `data/`. It has to stay on `main` without local changes.
+- `~/recipes/docker-compose.override.yml`: uses the published image, with memory limits.
+- `/usr/local/bin/recipes-deploy`, run by `recipes-deploy.timer`. To see what it did:
+  `journalctl -u recipes-deploy`. To pause it: `sudo systemctl stop recipes-deploy.timer`.
+- `/etc/nginx/conf.d/recipes.conf`: the proxy. Certbot gets and renews the certificate.
+
 ## Backups
 The app makes `data/backups/recipes-<date>.zip` once a day, with the database and all photos, and
 keeps the last 14. Settings shows when the last one was made and has a download button. They are on
