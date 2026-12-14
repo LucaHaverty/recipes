@@ -3,6 +3,15 @@ on:
   push:
     branches: [main]
   pull_request:
+# A newer push replaces one still running, so an older image never ends up as the latest.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  packages: write
+env:
+  IMAGE: ghcr.io/lucahaverty/recipes:latest
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -23,4 +32,14 @@ jobs:
       - run: npm ci && npx playwright install --with-deps chromium
         working-directory: frontend
       - run: scripts/check --all
-      - run: docker build .
+      - run: >
+          docker build --tag "$IMAGE"
+          --label org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          --label org.opencontainers.image.revision=${{ github.sha }} .
+      # The server looks for this image and deploys it. See docs/HOSTING.md.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          docker push "$IMAGE"
+        env:
+          TOKEN: ${{ github.token }}
