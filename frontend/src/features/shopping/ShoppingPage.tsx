@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { ErrorText } from "@/components/ErrorText";
+import { Quantity } from "@/components/Quantity";
 import { QuickAdd } from "@/components/QuickAdd";
 import { StorePicker } from "@/components/StorePicker";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -26,14 +27,13 @@ function Item({ item }: { item: ShoppingItem }) {
   const { data: settings } = useSettings();
   const store = useStoreName();
   const check = useCheckShopping();
-  const amounts = item.amounts.map(
-    ({ kind, min, max, entered_unit }) =>
-      showAmount(
-        { min, max, kind },
-        { enteredUnit: entered_unit, override: null },
-        toFacts(item),
-        displayOptions(settings),
-      ).display,
+  const amounts = item.amounts.map(({ kind, min, max, entered_unit }) =>
+    showAmount(
+      { min, max, kind },
+      { enteredUnit: entered_unit, override: null },
+      toFacts(item),
+      displayOptions(settings),
+    ),
   );
   return (
     <li className="border-t border-line first:border-t-0">
@@ -48,7 +48,14 @@ function Item({ item }: { item: ShoppingItem }) {
         />
         <span className="min-w-0 flex-1">
           <span className={item.checked ? "text-muted line-through" : ""}>
-            <span className="font-semibold tabular-nums">{amounts.join(" + ")}</span>{" "}
+            {amounts.map((amount, i) => (
+              <Fragment key={i}>
+                {i > 0 && "+ "}
+                <span className="font-semibold tabular-nums">
+                  <Quantity {...amount} />
+                </span>{" "}
+              </Fragment>
+            ))}
             {item.name ?? "Unnamed ingredient"}
           </span>
           {item.recipes.length > 0 && !item.checked && (

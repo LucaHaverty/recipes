@@ -12,6 +12,8 @@ export default defineConfig({
   testDir: "e2e",
   forbidOnly: ci,
   retries: ci ? 1 : 0,
+  // More browsers than this run a PC with 16 GB out of memory.
+  workers: 2,
   reporter: "line",
   // Screenshots are only comparable on the machine type that took them (Windows).
   ignoreSnapshots: ci,

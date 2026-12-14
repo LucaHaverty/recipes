@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { Markdown } from "@/components/Markdown";
+import { Quantity } from "@/components/Quantity";
 import { TimerButton } from "@/components/TimerBar";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Message } from "@/components/ui/Message";
@@ -107,14 +108,18 @@ export function CookPage() {
             <ul>
               {group.lines.map((item) => {
                 const key = `line-${line++}`;
-                const amount = showLine(item, displayOptions(settings, units), scale)?.display;
+                const amount = showLine(item, displayOptions(settings, units), scale);
                 return (
                   <li key={key}>
                     <label className="flex min-h-12 cursor-pointer gap-4 border-b border-line py-3">
                       <input {...tick(key)} />
                       <span className={look(key)}>
-                        {amount !== undefined && (
-                          <strong className="font-semibold">{amount} </strong>
+                        {amount && (
+                          <>
+                            <strong className="font-semibold">
+                              <Quantity {...amount} />
+                            </strong>{" "}
+                          </>
                         )}
                         {lineName(item)}
                         {item.prep_note !== null && (

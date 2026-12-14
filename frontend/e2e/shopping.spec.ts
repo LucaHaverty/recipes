@@ -25,6 +25,11 @@ test("recipes combine on the shopping list, which syncs ticks", async ({ page, c
   await page.getByLabel("Add to the list").press("Enter");
   // 600 g and 1 lb.
   await expect(item(page, "swede")).toContainText("2 lb 5 oz");
+  // Tapping the amount explains it, and does not tick it off.
+  await item(page, "swede").getByRole("button").click();
+  await expect(page.getByRole("tooltip")).toContainText("1053");
+  await expect(item(page, "swede").getByRole("checkbox")).not.toBeChecked();
+  await page.keyboard.press("Escape");
   await expect(item(page, "swede")).toContainText(`For ${own("Stew")}`);
 
   const other = await context.newPage();
