@@ -1,5 +1,5 @@
 import { toSingular } from "./count";
-import { parseAmount } from "./fraction";
+import { parseAmount, unrounded } from "./fraction";
 
 type QtyMode = "exact" | "range" | "to_taste" | "pinch" | "unspecified";
 
@@ -59,8 +59,12 @@ const number = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d*\.?\d+\s*[�
 const quantity = new RegExp(String.raw`^(${number})(?:\s*(?:-|–|—|to|or)\s*(${number}))?\s*`, "i");
 
 const measure = String.raw`(?:about |~)?${number}(?:\s*(?:-|–|to)\s*${number})?[\s-]*(?:g|grams?|kg|ml|l|lit(?:er|re)s?|oz|ounces?|lbs?|pounds?|cups?|tbsp|tablespoons?)\.?`;
-/** The same amount again in other units, as in "1 quart (1L)". */
-const sameAgain = new RegExp(String.raw`^\s*\(${measure}(?:\s*[;,/]\s*${measure})*\)(?=\s|$)`, "i");
+/** The same amount again in other units, as in "1 quart (1L)" and "1/4 cup/60 ml". */
+const sameAgain = new RegExp(
+  String.raw`^\s*(?:\(${measure}(?:\s*[;,/]\s*${measure})*\)|(?:\/\s*${measure}\s*)+)(?=\s|,|$)`,
+  "i",
+);
+const metric = new Set(["g", "kg", "ml", "l"]);
 
 /** Reads "1-2 tbsp olive oil, divided". Whatever is not understood stays in the name. */
 export function parseLine(text: string): ParsedLine {
@@ -106,8 +110,12 @@ export function parseLine(text: string): ParsedLine {
         prep.push(size[1] ?? size[2] ?? "");
         rest = rest.slice(size[0].length);
       }
-      const word = /^([a-z-]+\.?)(?=\s|$|,|\()/i.exec(rest)?.[1];
+      const word = /^([a-z-]+\.?)(?=\s*\/\s*\d|\s|$|,|\()/i.exec(rest)?.[1];
       const unit = word ? readUnit(word) : null;
+      if (!metric.has(unit?.unit ?? "") && found[0].includes(".")) {
+        line.min = unrounded(line.min);
+        if (line.max !== null) line.max = unrounded(line.max);
+      }
       // "2 cloves" is garlic's unit, but a bare "2 cans" still needs something to be a can of.
       if (word && unit) {
         line.unit = unit.unit;

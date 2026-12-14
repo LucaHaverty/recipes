@@ -178,6 +178,47 @@ test("recipe", async ({ page }) => {
   await check(page, "recipe");
 });
 
+test("adding to the shopping list", async ({ page }) => {
+  const choice = {
+    ids: [0],
+    ingredient_id: 2,
+    name: "Mozzarella",
+    category: "Dairy",
+    amounts: [{ kind: "weight", min: 225, max: 225, entered_unit: "g" }],
+    recipes: ["Weeknight pizza"],
+    checked: false,
+    unavailable: false,
+    density_g_per_ml: null,
+    each_weight_g: null,
+    is_liquid: null,
+    default_unit: null,
+    default_unit_system: null,
+    optional: false,
+    staple: false,
+  };
+  await page.route("**/api/shopping/recipes/1?scale=1", (route) =>
+    route.fulfill({
+      json: [
+        choice,
+        { ...choice, ingredient_id: 6, name: "Basil", amounts: [], optional: true },
+        {
+          ...choice,
+          ingredient_id: 3,
+          name: "Olive oil",
+          amounts: [{ kind: "volume", min: 15, max: 30, entered_unit: "tbsp" }],
+          staple: true,
+        },
+      ],
+    }),
+  );
+  await page.goto("/recipes/1");
+  await page.getByRole("button", { name: "Add to shopping list" }).click();
+  await expect(page.getByRole("button", { name: "Add 1 item" })).toBeVisible();
+  await expect(page).toHaveScreenshot("add-to-list.png");
+  const { violations } = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+});
+
 test("editor", async ({ page }) => {
   await page.goto("/recipes/1/edit");
   await page.getByRole("button", { name: /^Edit .*Olive oil/ }).click();

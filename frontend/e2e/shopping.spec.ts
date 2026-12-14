@@ -19,6 +19,7 @@ test("recipes combine on the shopping list, which syncs ticks", async ({ page, c
   await makeRecipe(page, own("Stew"), `300 g ${own("swede")}\n2 ${own("leek")}`);
   await page.getByRole("radio", { name: "2×" }).click();
   await page.getByRole("button", { name: "Add to shopping list" }).click();
+  await page.getByRole("button", { name: "Add 2 items" }).click();
   await page.getByRole("link", { name: "Added, see list" }).click();
   await expect(item(page, "leek")).toContainText(`4 ${own("leek")}`);
   await page.getByLabel("Add to the list").fill(`1 lb ${own("swede")}\n${own("foil")}`);
@@ -38,6 +39,44 @@ test("recipes combine on the shopping list, which syncs ticks", async ({ page, c
   await item(page, "foil").getByRole("checkbox").click();
   await expect(item(page, "foil").getByRole("checkbox")).toBeChecked();
   await expect(item(other, "foil").getByRole("checkbox")).toBeChecked({ timeout: 10_000 });
+});
+
+test("choosing what goes on the list: optional things and staples", async ({ page }) => {
+  await makeRecipe(
+    page,
+    own("Curry"),
+    `1 lb ${own("okra")}\n2 ${own("lime")}, optional\n1 tsp ${own("cumin")}\n3 ${own("chard")}`,
+  );
+  await page.goto("/ingredients");
+  await page.getByRole("button", { name: `Edit ${own("cumin")}` }).click();
+  await page.getByLabel("Staple, so leave it off").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("row", { name: own("cumin") })).toContainText("staple");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: own("Curry") }).click();
+  const open = page.getByRole("button", { name: "Add to shopping list" });
+  await open.click();
+  const dialog = page.getByRole("dialog");
+  const box = (group: string, name: string) =>
+    dialog.getByRole("group", { name: group }).getByRole("checkbox", { name: own(name) });
+  await expect(box("Needed", "okra")).toBeChecked();
+  await expect(box("Optional", "lime")).not.toBeChecked();
+  await expect(box("Staples", "cumin")).not.toBeChecked();
+  await box("Optional", "lime").check();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // Cancelling forgets the ticks.
+  await open.click();
+  await expect(box("Optional", "lime")).not.toBeChecked();
+  await box("Staples", "cumin").check();
+  await box("Needed", "chard").uncheck();
+  await dialog.getByRole("button", { name: "Add 2 items" }).click();
+  await page.getByRole("link", { name: "Added, see list" }).click();
+  await expect(item(page, "okra")).toBeVisible();
+  await expect(item(page, "cumin")).toBeVisible();
+  await expect(item(page, "lime")).toBeHidden();
+  await expect(item(page, "chard")).toBeHidden();
 });
 
 test("cook mode ticks things off and remembers them", async ({ page }) => {

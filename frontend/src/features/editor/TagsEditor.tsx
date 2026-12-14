@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
 import { useState } from "react";
 import { Combobox } from "@/components/ui/Combobox";
+import { Picked } from "@/components/ui/Tag";
 
 type Props = { value: string[]; all: readonly string[]; onChange: (tags: string[]) => void };
 
@@ -47,17 +47,14 @@ export function TagsEditor({ value, all, onChange }: Props) {
         <ul aria-label="Tags on this recipe" className="flex flex-wrap gap-2">
           {value.map((tag) => (
             <li key={tag}>
-              <button
-                type="button"
-                aria-label={`Remove tag ${tag}`}
-                className="flex min-h-11 items-center gap-1.5 rounded-full border border-edge pr-3 pl-4 hover:bg-control-hover"
-                onClick={() => {
+              <Picked
+                what="Remove tag"
+                onRemove={() => {
                   onChange(value.filter((t) => t !== tag));
                 }}
               >
                 {tag}
-                <X aria-hidden className="size-4 text-muted" />
-              </button>
+              </Picked>
             </li>
           ))}
         </ul>

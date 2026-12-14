@@ -22,6 +22,7 @@ export type Draft = PriceDraft & {
   cupWeight: string;
   eachWeight: string;
   liquid: boolean;
+  staple: boolean;
   system: UnitSystem;
   defaultUnit: Unit | "";
 };
@@ -40,6 +41,7 @@ export function toDraft(from: Ingredient | undefined): Draft {
     cupWeight: density == null ? "" : formatNumber(cupWeight(density), 1),
     eachWeight: numberText(from?.each_weight_g),
     liquid: from?.is_liquid ?? false,
+    staple: from?.staple ?? false,
     system: from?.default_unit_system ?? "auto",
     defaultUnit: from?.default_unit ?? "",
   };
@@ -69,6 +71,7 @@ export function fromDraft(
     density_g_per_ml: density,
     each_weight_g: each ?? null,
     is_liquid: draft.liquid,
+    staple: draft.staple,
     default_unit_system: draft.system,
     default_unit: draft.defaultUnit || null,
   };

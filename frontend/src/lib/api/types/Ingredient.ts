@@ -9,7 +9,11 @@ export type Ingredient = { id: number, name: string | null, aliases: Array<strin
 /**
  * Shown in ml rather than grams when reading in metric.
  */
-is_liquid: boolean | null, default_unit_system: UnitSystem | null, default_unit: Unit | null, verified: boolean | null, 
+is_liquid: boolean | null, default_unit_system: UnitSystem | null, default_unit: Unit | null, 
+/**
+ * Usually at home already.
+ */
+staple: boolean | null, verified: boolean | null, 
 /**
  * The store the next four fields belong to.
  */

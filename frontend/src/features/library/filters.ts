@@ -23,8 +23,8 @@ export type Filters = {
   active: number;
   /** Most per serving. */
   cost: number;
-  /** An ingredient's id. */
-  uses: number;
+  /** Ids of ingredients it must have, all of them. */
+  uses: number[];
   /** Hide recipes whose cost is incomplete. */
   costed: boolean;
   sort: Sort;
@@ -40,7 +40,7 @@ export const noFilters: Filters = {
   time: 0,
   active: 0,
   cost: 0,
-  uses: 0,
+  uses: [],
   costed: false,
   sort: "recent",
 };
@@ -57,7 +57,10 @@ export function readFilters(params: URLSearchParams): Filters {
     time: number("time"),
     active: number("active"),
     cost: number("cost"),
-    uses: number("uses"),
+    uses: params
+      .getAll("uses")
+      .map(Number)
+      .filter((id) => id > 0),
     costed: params.has("costed"),
     sort: sorts.find((s) => s.value === params.get("sort"))?.value ?? "recent",
   };
@@ -68,8 +71,9 @@ export function writeFilters(filters: Filters) {
   if (filters.q) params.set("q", filters.q);
   for (const tag of filters.tags) params.append("tag", tag);
   for (const tag of filters.not) params.append("not", tag);
+  for (const id of filters.uses) params.append("uses", String(id));
   for (const key of ["any", "favorite", "costed"] as const) if (filters[key]) params.set(key, "1");
-  for (const key of ["rating", "time", "active", "cost", "uses"] as const) {
+  for (const key of ["rating", "time", "active", "cost"] as const) {
     if (filters[key] > 0) params.set(key, String(filters[key]));
   }
   if (filters.sort !== "recent") params.set("sort", filters.sort);
@@ -77,9 +81,9 @@ export function writeFilters(filters: Filters) {
 }
 
 /** How many filters are on, not counting the search box and the order. */
-export function countFilters({ tags, not, ...f }: Filters) {
-  const others = [f.favorite, f.rating, f.time, f.active, f.cost, f.uses, f.costed];
-  return tags.length + not.length + others.filter(Boolean).length;
+export function countFilters({ tags, not, uses, ...f }: Filters) {
+  const others = [f.favorite, f.rating, f.time, f.active, f.cost, f.costed];
+  return tags.length + not.length + uses.length + others.filter(Boolean).length;
 }
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -113,7 +117,7 @@ function matches(recipe: RecipeSummary, f: Filters) {
     (f.time === 0 || (minutes > 0 && minutes <= f.time)) &&
     (f.active === 0 || (minutes > 0 && recipe.cost.active_minutes <= f.active)) &&
     (f.cost === 0 || (hasCost(recipe.cost) && price(recipe) <= f.cost)) &&
-    (f.uses === 0 || recipe.ingredient_ids.includes(f.uses)) &&
+    f.uses.every((id) => recipe.ingredient_ids.includes(id)) &&
     (!f.costed || !recipe.cost.incomplete)
   );
 }

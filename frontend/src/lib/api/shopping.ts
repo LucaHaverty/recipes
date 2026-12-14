@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChange } from "./change";
 import { api } from "./client";
+import type { LeftOut } from "./types/LeftOut";
+import type { ShoppingChoice } from "./types/ShoppingChoice";
 import type { ShoppingInput } from "./types/ShoppingInput";
 import type { ShoppingItem } from "./types/ShoppingItem";
 
@@ -20,9 +22,19 @@ export const useAddShopping = () =>
     for (const item of items) await api("/shopping", { method: "POST", body: item });
   });
 
+type Shop = { id: number; scale: number };
+
+/** Everything a recipe needs, to choose from before adding it. */
+export const useShoppingChoices = ({ id, scale }: Shop, enabled: boolean) =>
+  useQuery({
+    queryKey: ["recipes", id, "shopping", scale],
+    queryFn: () => api<ShoppingChoice[]>(`/shopping/recipes/${id}?scale=${scale}`),
+    enabled,
+  });
+
 export const useShopRecipe = () =>
-  useChange(({ id, scale }: { id: number; scale: number }) =>
-    api(`/shopping/recipes/${id}`, { method: "POST", body: { scale } }),
+  useChange(({ id, scale, leave_out }: Shop & { leave_out: LeftOut[] }) =>
+    api(`/shopping/recipes/${id}`, { method: "POST", body: { scale, leave_out } }),
   );
 
 export const useRemoveShopping = () =>

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ErrorText } from "@/components/ErrorText";
 import { Button } from "@/components/ui/Button";
 import { Flag } from "@/components/ui/Flag";
+import { Tag } from "@/components/ui/Tag";
 import { useVerifyIngredient } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { formatMoney, formatNumber } from "@/lib/number";
@@ -44,6 +45,11 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
     <tr className="border-t border-line">
       <th scope="row" className="w-full py-3 pl-4 text-left font-medium lg:w-auto">
         {name}
+        {ingredient.staple && (
+          <span className="ml-2 font-normal">
+            <Tag>staple</Tag>
+          </span>
+        )}
         <p className="font-normal text-muted lg:hidden">
           {[ingredient.category, priceText(ingredient)].filter(Boolean).join(", ")}
         </p>

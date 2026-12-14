@@ -12,7 +12,7 @@ import { Flag } from "@/components/ui/Flag";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
-import { Tag, TagToggle } from "@/components/ui/Tag";
+import { Picked, Tag, TagToggle } from "@/components/ui/Tag";
 import pizza from "./pizza.svg";
 
 const noop = () => undefined;
@@ -181,6 +181,9 @@ export function Styleguide() {
               <TagToggle state="not" count={1} onClick={noop}>
                 spicy
               </TagToggle>
+              <Picked what="Remove" onRemove={noop}>
+                Garlic
+              </Picked>
             </div>
           </div>
         </div>

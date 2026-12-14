@@ -37,6 +37,12 @@ export function snap(value: number, fractions: readonly number[], tolerance: num
   );
 }
 
+/** Recipe sites write ⅓ as 0.33 or 0.33333334, and ⅛ as 0.13. This gives back what they meant. */
+export function unrounded(value: number) {
+  const close = nearest(value, kitchen);
+  return Math.abs(close - value) < 0.0051 ? close : value;
+}
+
 function split(value: number) {
   const whole = Math.floor(value + 1e-9);
   const match = glyphs.find(([part]) => Math.abs(whole + part - value) < 1e-9 * Math.max(1, value));

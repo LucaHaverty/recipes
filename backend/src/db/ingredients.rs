@@ -20,6 +20,8 @@ pub struct Ingredient {
     pub is_liquid: Option<bool>,
     pub default_unit_system: Option<UnitSystem>,
     pub default_unit: Option<Unit>,
+    /// Usually at home already.
+    pub staple: Option<bool>,
     pub verified: Option<bool>,
     /// The store the next four fields belong to.
     pub store_id: Option<i32>,
@@ -49,6 +51,7 @@ pub struct IngredientInput {
     pub is_liquid: Option<bool>,
     pub default_unit_system: Option<UnitSystem>,
     pub default_unit: Option<Unit>,
+    pub staple: Option<bool>,
     #[serde(flatten)]
     #[ts(flatten)]
     pub price: PriceInput,
@@ -143,8 +146,8 @@ async fn write(db: &mut PgConnection, id: i32, input: &IngredientInput) -> sqlx:
         "UPDATE ingredients SET
              name = $1, aliases = $2, category = $3, notes = $4, density_g_per_ml = $5,
              each_weight_g = $6, is_liquid = $7, default_unit_system = $8, default_unit = $9,
-             updated_at = now()
-         WHERE id = $10 RETURNING id",
+             staple = $10, updated_at = now()
+         WHERE id = $11 RETURNING id",
     )
     .bind(&input.name)
     .bind(input.aliases.as_ref().map(Json))
@@ -155,6 +158,7 @@ async fn write(db: &mut PgConnection, id: i32, input: &IngredientInput) -> sqlx:
     .bind(input.is_liquid)
     .bind(input.default_unit_system)
     .bind(input.default_unit)
+    .bind(input.staple)
     .bind(id)
     .fetch_one(db)
     .await?;
@@ -243,6 +247,7 @@ pub async fn merge(pool: &PgPool, id: i32, into: i32) -> sqlx::Result<Ingredient
              density_g_per_ml = coalesce(kept.density_g_per_ml, old.density_g_per_ml),
              each_weight_g = coalesce(kept.each_weight_g, old.each_weight_g),
              is_liquid = coalesce(kept.is_liquid, old.is_liquid),
+             staple = coalesce(kept.staple, old.staple),
              updated_at = now()
          FROM ingredients old WHERE kept.id = $2 AND old.id = $1",
     ] {

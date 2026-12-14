@@ -31,7 +31,7 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
     if (Object.keys(found).length > 0) return;
     save.mutate({ id: ingredient?.id, input, verify: andVerify }, { onSuccess: onClose });
   };
-  const bind = (field: Exclude<keyof Draft, "liquid" | "unavailable">) => ({
+  const bind = (field: Exclude<keyof Draft, "liquid" | "staple" | "unavailable">) => ({
     value: draft[field],
     error: errors[field],
     onChange: (e: { target: { value: string } }) => {
@@ -86,6 +86,14 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
         }}
       >
         Liquid, so show ml instead of grams in metric
+      </Checkbox>
+      <Checkbox
+        checked={draft.staple}
+        onChange={(staple) => {
+          setDraft({ ...draft, staple });
+        }}
+      >
+        Staple, so leave it off the shopping list unless I pick it
       </Checkbox>
       <TextArea label="Notes" {...bind("notes")} />
 

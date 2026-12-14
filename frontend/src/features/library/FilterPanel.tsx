@@ -2,8 +2,9 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
-import { TagToggle } from "@/components/ui/Tag";
+import { Picked, TagToggle } from "@/components/ui/Tag";
 import { useIngredients } from "@/lib/api/ingredients";
+import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { countFilters, cycleTag, type Filters, groupTags, noFilters } from "./filters";
 
 type Props = {
@@ -25,7 +26,8 @@ const limits = {
 /** Everything except the search box and the order. Used in the sidebar and in the phone sheet. */
 export function FilterPanel({ value, onChange, tags }: Props) {
   const { data: ingredients = [] } = useIngredients();
-  const used = ingredients.filter((i) => i.used_in > 0 || i.id === value.uses);
+  const used = ingredients.filter((i) => i.used_in > 0 && !value.uses.includes(i.id));
+  const name = (i: Ingredient | undefined) => i?.name ?? "Unnamed ingredient";
   return (
     <div className="flex flex-col gap-4 p-4">
       {tags.length > 0 && (
@@ -84,20 +86,39 @@ export function FilterPanel({ value, onChange, tags }: Props) {
           </Select>
         ))}
       </div>
-      <Select
-        label="Uses ingredient"
-        value={value.uses}
-        onChange={(e) => {
-          onChange({ uses: Number(e.target.value) });
-        }}
-      >
-        <option value={0}>Any</option>
-        {used.map((i) => (
-          <option key={i.id} value={i.id}>
-            {i.name ?? "Unnamed ingredient"}
-          </option>
-        ))}
-      </Select>
+      <div className="flex flex-col gap-2">
+        <Select
+          label="Uses ingredient"
+          // Each pick joins the list below, so this is always ready for the next.
+          value={0}
+          onChange={(e) => {
+            onChange({ uses: [...value.uses, Number(e.target.value)] });
+          }}
+        >
+          <option value={0}>{value.uses.length > 0 ? "And also" : "Any"}</option>
+          {used.map((i) => (
+            <option key={i.id} value={i.id}>
+              {name(i)}
+            </option>
+          ))}
+        </Select>
+        {value.uses.length > 0 && (
+          <ul aria-label="Ingredients it must use" className="flex flex-wrap gap-2">
+            {value.uses.map((id) => (
+              <li key={id}>
+                <Picked
+                  what="Remove"
+                  onRemove={() => {
+                    onChange({ uses: value.uses.filter((other) => other !== id) });
+                  }}
+                >
+                  {name(ingredients.find((i) => i.id === id))}
+                </Picked>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div>
         <Checkbox
           checked={value.favorite}

@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function Tag({ children }: { children: ReactNode }) {
@@ -5,6 +6,29 @@ export function Tag({ children }: { children: ReactNode }) {
     <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-sm text-accent">
       {children}
     </span>
+  );
+}
+
+/** Something picked, which a press takes away again. `what` is said before it: "Remove tag". */
+export function Picked({
+  what,
+  children,
+  onRemove,
+}: {
+  what: string;
+  children: string;
+  onRemove: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`${what} ${children}`}
+      className="flex min-h-11 items-center gap-1.5 rounded-full border border-edge pr-3 pl-4 text-left hover:bg-control-hover"
+      onClick={onRemove}
+    >
+      {children}
+      <X aria-hidden className="size-4 shrink-0 text-muted" />
+    </button>
   );
 }
 

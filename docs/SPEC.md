@@ -18,6 +18,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - `density_g_per_ml`, `each_weight_g`
 - `default_unit_system` (`metric`|`imperial`|`auto` = global setting), `default_unit` (hard override)
 - `is_liquid`: metric shows ml instead of g
+- `staple`: usually at home already, so left off the shopping list unless picked
 - `verified`, `verified_at`, `source` (`seed`|`user`), `seed_key`
 
 **stores:** `name`. One is selected app-wide (`store_id` setting). The first is Pasadena.
@@ -68,7 +69,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - Focusable, with `aria-describedby`.
 - Applies everywhere: recipe, scaled amounts, both range ends, sub-recipe lines, shopping list, costs.
 
-**Parser:** `1-2 tbsp olive oil, divided` fills quantity, range, unit, ingredient and prep note.
+**Parser:** `1-2 tbsp olive oil, divided` fills quantity, range, unit, ingredient and prep note. Of "1/4 cup/60 ml", the first is kept. Sites' 0.33 cup is read as ⅓.
 
 ## Sub-recipes
 - A line can point at another recipe; `scale = used / yield`, in the yield's kind.
@@ -76,7 +77,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - Parent view links to the sub-recipe and can expand it inline with scaled amounts.
 - Show "used in N recipes" on every recipe.
 - Time: parent's own, plus an optional total including scaled sub-recipe times.
-- Shopping list flattens to raw ingredients.
+- Shopping list flattens to raw ingredients. Everything in an optional sub-recipe is optional.
 
 ## Cost
 - Line = canonical quantity × `price_per_base`, converting with density or each-weight as needed.
@@ -102,8 +103,9 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 
 ## UI
 - Touch targets ≥ 44 px, nothing hover-only. Bottom nav on phones (Recipes, Ingredients, Shopping, Settings), sidebar on desktop. Dark is the default theme; light is available in settings.
-- **Library:** grid (1–2 columns phone, 3–5 desktop) with cover, title, total time, cost per serving, tags. Instant search over title, ingredients, notes. Tag filters: AND (default), OR, exclude, live counts. Also filter by total/active time, favorite, rating, max cost, "uses ingredient". Sort by recent, title, time, rating, cost. Filter state in URL. Filters in a bottom sheet on phones, sidebar on desktop. Lazy `srcset` images.
+- **Library:** grid (1–2 columns phone, 3–5 desktop) with cover, title, total time, cost per serving, tags. Instant search over title, ingredients, notes. Tag filters: AND (default), OR, exclude, live counts. Also filter by total/active time, favorite, rating, max cost, and ingredients used (several, all of them needed). Sort by recent, title, time, rating, cost. Filter state in URL. Filters in a bottom sheet on phones, sidebar on desktop. Lazy `srcset` images.
 - **Recipe:** photo gallery, tags, rating, active/passive/total time, servings scaler (×0.5, ×1, ×2, custom), unit toggle, cost, grouped ingredients, numbered steps with tap-to-start timers, "used in".
+- **Adding to the shopping list:** a dialog lists what the recipe needs. Needed things start ticked; optional things and staples are shown unticked, one tap to add.
 - **Cook mode:** large text, screen wake lock, check off steps, multiple timers.
 - **Editor:** document-like inline editing. Row: qty, to-qty, unit, ingredient-or-recipe autocomplete, prep note. Create an ingredient inline from just a name. Touch drag to reorder, tag create/autocomplete, camera or gallery upload (drag-and-drop on desktop), autosave with drafts and undo that never corrupts the saved version.
 - **Ingredients:** sortable table (cards on phones) with name, category, price, density, default unit, used-in count; inline editing; "Needs data" and "Unverified" filters; click to see recipes using it.

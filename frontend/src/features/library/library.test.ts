@@ -50,9 +50,9 @@ function recipe(title: string | null, tags: string[], extra: Extra = {}): Recipe
   };
 }
 const all = [
-  recipe("Pizza", ["dinner", "italian"], { cost: 3, minutes: 90, uses: [7] }),
+  recipe("Pizza", ["dinner", "italian"], { cost: 3, minutes: 90, uses: [7, 8] }),
   recipe("Crème brûlée", ["dessert"], { cost: 1, incomplete: true }),
-  recipe("Soup", ["dinner", "quick"], { cost: 2, minutes: 20 }),
+  recipe("Soup", ["dinner", "quick"], { cost: 2, minutes: 20, uses: [7] }),
   recipe(null, []),
 ];
 const titles = (filters: Partial<Filters>) =>
@@ -67,7 +67,8 @@ describe("filters", () => {
     [{ tags: ["dessert", "quick"], any: true }, ["Soup", "Crème brûlée"]],
     [{ tags: ["dinner"], not: ["italian"] }, ["Soup"]],
     [{ time: 30 }, ["Soup"]],
-    [{ uses: 7 }, ["Pizza"]],
+    [{ uses: [7] }, ["Soup", "Pizza"]],
+    [{ uses: [7, 8] }, ["Pizza"]],
     [{ cost: 2, costed: true }, [null, "Soup"]],
     [{ sort: "title" }, ["Crème brûlée", "Pizza", "Soup", null]],
     [{ sort: "time" }, ["Soup", "Pizza", "Crème brûlée", null]],
@@ -90,7 +91,7 @@ describe("filters", () => {
       time: 30,
       active: 15,
       cost: 2.5,
-      uses: 3,
+      uses: [3, 4],
       costed: true,
       sort: "cost",
     };

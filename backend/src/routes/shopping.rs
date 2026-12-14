@@ -1,6 +1,6 @@
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     routing::{get, post, put},
 };
@@ -13,7 +13,8 @@ use crate::{
         shopping::{self as db, Row, ShoppingInput},
     },
     domain::{
-        shopping::{ShoppingItem, combine, flatten},
+        costing::Book,
+        shopping::{LeftOut, ShoppingChoice, ShoppingItem, choices, combine, flatten},
         units::unit_info,
     },
     shared::{
@@ -26,7 +27,7 @@ use crate::{
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list).post(add))
-        .route("/recipes/{id}", post(add_recipe))
+        .route("/recipes/{id}", get(recipe_choices).post(add_recipe))
         .route("/checked", put(check))
         .route("/remove", post(remove))
 }
@@ -63,20 +64,45 @@ struct Scale {
     scale: f64,
 }
 
+/// What adding the recipe would put on the list, to choose from first.
+async fn recipe_choices(
+    State(pool): State<PgPool>,
+    Path(id): Path<i32>,
+    Query(Scale { scale }): Query<Scale>,
+) -> ApiResult<Json<Vec<ShoppingChoice>>> {
+    let (book, rows) = recipe_rows(&pool, id, scale).await?;
+    Ok(Json(choices(&book, &rows)))
+}
+
+#[derive(Deserialize)]
+struct AddRecipe {
+    scale: f64,
+    /// Named, not numbered, so a recipe that changed meanwhile cannot mix them up.
+    #[serde(default)]
+    leave_out: Vec<LeftOut>,
+}
+
 async fn add_recipe(
     State(pool): State<PgPool>,
     Path(id): Path<i32>,
-    Json(Scale { scale }): Json<Scale>,
+    Json(AddRecipe { scale, leave_out }): Json<AddRecipe>,
 ) -> ApiResult<StatusCode> {
+    let (_, mut rows) = recipe_rows(&pool, id, scale).await?;
+    rows.retain(|row| !leave_out.iter().any(|left| left.covers(row)));
+    let mut tx = pool.begin().await?;
+    db::add(&mut tx, &rows).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn recipe_rows(pool: &PgPool, id: i32, scale: f64) -> ApiResult<(Book, Vec<Row>)> {
     not_negative(&[("Scale", Some(scale))])?;
-    let book = recipes::book(&pool).await?;
+    let book = recipes::book(pool).await?;
     if !book.recipes.contains_key(&id) {
         return Err(ApiError::NotFound);
     }
-    let mut tx = pool.begin().await?;
-    db::add(&mut tx, &flatten(&book, id, scale)).await?;
-    tx.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
+    let rows = flatten(&book, id, scale);
+    Ok((book, rows))
 }
 
 #[derive(Deserialize)]

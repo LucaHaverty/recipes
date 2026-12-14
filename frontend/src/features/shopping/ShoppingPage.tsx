@@ -1,7 +1,7 @@
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { ErrorText } from "@/components/ErrorText";
-import { Quantity } from "@/components/Quantity";
 import { QuickAdd } from "@/components/QuickAdd";
+import { ShoppingAmounts } from "@/components/ShoppingAmounts";
 import { StorePicker } from "@/components/StorePicker";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
@@ -10,7 +10,7 @@ import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useIngredients } from "@/lib/api/ingredients";
-import { useSettings, useStoreName } from "@/lib/api/settings";
+import { useStoreName } from "@/lib/api/settings";
 import {
   useAddShopping,
   useCheckShopping,
@@ -19,22 +19,11 @@ import {
 } from "@/lib/api/shopping";
 import type { ShoppingItem } from "@/lib/api/types/ShoppingItem";
 import { findTarget, knownNames } from "@/lib/match";
-import { displayOptions } from "@/lib/recipe";
-import { showAmount, toFacts } from "@/lib/units/display";
 import { parseLine } from "@/lib/units/parse";
 
 function Item({ item }: { item: ShoppingItem }) {
-  const { data: settings } = useSettings();
   const store = useStoreName();
   const check = useCheckShopping();
-  const amounts = item.amounts.map(({ kind, min, max, entered_unit }) =>
-    showAmount(
-      { min, max, kind },
-      { enteredUnit: entered_unit, override: null },
-      toFacts(item),
-      displayOptions(settings),
-    ),
-  );
   return (
     <li className="border-t border-line first:border-t-0">
       <label className="flex min-h-12 cursor-pointer items-start gap-3 px-4 py-3">
@@ -48,14 +37,7 @@ function Item({ item }: { item: ShoppingItem }) {
         />
         <span className="min-w-0 flex-1">
           <span className={item.checked ? "text-muted line-through" : ""}>
-            {amounts.map((amount, i) => (
-              <Fragment key={i}>
-                {i > 0 && "+ "}
-                <span className="font-semibold tabular-nums">
-                  <Quantity {...amount} />
-                </span>{" "}
-              </Fragment>
-            ))}
+            <ShoppingAmounts item={item} />
             {item.name ?? "Unnamed ingredient"}
           </span>
           {item.recipes.length > 0 && !item.checked && (

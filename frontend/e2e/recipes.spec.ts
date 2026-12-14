@@ -262,7 +262,12 @@ test("find recipes by text, tags and ingredient", async ({ page }) => {
   const phone = test.info().project.name === "phone";
   if (phone) await page.getByRole("button", { name: "Filters" }).click();
   await page.getByRole("button", { name: own("find") }).click();
-  await page.getByRole("combobox", { name: "Uses ingredient" }).selectOption("noodles");
+  const uses = page.getByRole("combobox", { name: "Uses ingredient" });
+  await uses.selectOption("celery");
+  await uses.selectOption("noodles");
+  await expect(page.getByRole("button", { name: "Show 0" })).toHaveCount(phone ? 1 : 0);
+  await expect(page.getByText("Nothing matches")).toBeVisible();
+  await page.getByRole("button", { name: "Remove celery" }).click();
   if (phone) await page.getByRole("button", { name: "Show 1" }).click();
   await expect(card("Ramen")).toBeVisible();
   await expect(card("Minestrone")).toBeHidden();
@@ -335,7 +340,7 @@ test("import from a link, check it, then save", async ({ page }) => {
             active_minutes: 15,
             passive_minutes: null,
             tags: [],
-            lines: [`2 cups ${own("stock")}`, "1/2 tsp salt, plus more to taste"],
+            lines: [`0.33333334 cup ${own("stock")}`, "1/2 tsp salt, plus more to taste"],
             steps: ["1. Simmer for 20 minutes.", "Serve."],
             image: null,
           },
@@ -350,6 +355,7 @@ test("import from a link, check it, then save", async ({ page }) => {
   await expect(page.getByLabel("Title")).toHaveValue(title);
   await expect(page.getByLabel("Source")).toHaveValue("https://example.com/soup");
   await expect(page.getByLabel("Recipe link")).toBeHidden();
+  await expect(page.getByRole("button", { name: `Edit 1/3 cup ${own("stock")}` })).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start 20 min timer" })).toBeVisible();

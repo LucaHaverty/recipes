@@ -12,6 +12,9 @@ pub struct Row {
     pub qty_max: Option<f64>,
     pub entered_unit: Option<String>,
     pub checked: Option<bool>,
+    /// Only known while a recipe is being added.
+    #[sqlx(skip)]
+    pub optional: bool,
 }
 
 /// Something typed straight onto the list. Amounts are in `entered_unit`.

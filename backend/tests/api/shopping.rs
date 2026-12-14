@@ -123,3 +123,67 @@ async fn items_not_sold_at_the_store_are_marked(pool: PgPool) {
     ok(&pool, Method::POST, URI, json!({ "ingredient_id": id })).await;
     assert_eq!(list(&pool).await[0]["unavailable"], true);
 }
+
+#[sqlx::test]
+async fn choosing_what_a_recipe_adds(pool: PgPool) {
+    let salt = ingredient(&pool, json!({ "name": "Salt", "staple": true })).await;
+    let herbs = recipe(
+        &pool,
+        json!({ "title": "Herbs", "yield_amount": 1, "yield_unit": "cup",
+            "lines": [{ "name": "Basil", "qty_min": 10, "entered_unit": "g" }] }),
+    )
+    .await;
+    let soup = recipe(
+        &pool,
+        json!({ "title": "Soup", "lines": [
+            { "name": "Stock", "qty_min": 1, "entered_unit": "l" },
+            { "name": "Cream", "qty_min": 1, "entered_unit": "cup" },
+            { "name": "cream", "qty_min": 2, "entered_unit": "cup", "optional": true },
+            { "ingredient_id": salt, "qty_min": 1, "entered_unit": "tsp" },
+            { "sub_recipe_id": herbs, "qty_min": 1, "entered_unit": "cup", "optional": true },
+        ] }),
+    )
+    .await;
+    let uri = format!("{URI}/recipes/{soup}");
+    let choices = ok(&pool, Method::GET, &format!("{uri}?scale=2"), Value::Null).await;
+    let found: Vec<_> = choices
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            json!([
+                c["name"],
+                c["amounts"][0]["min"],
+                c["optional"],
+                c["staple"]
+            ])
+        })
+        .collect();
+    assert_eq!(
+        json!(found),
+        json!([
+            ["Stock", 2000.0, false, false],
+            ["Cream", 480.0, false, false],
+            ["Salt", 10.0, false, true],
+            ["cream", 960.0, true, false],
+            ["Basil", 20.0, true, false],
+        ])
+    );
+    assert_eq!(list(&pool).await, json!([]), "looking adds nothing");
+
+    let leave_out = json!([
+        { "ingredient_id": null, "name": "Cream", "optional": true },
+        { "ingredient_id": salt, "name": "Salt", "optional": false },
+    ]);
+    let body = json!({ "scale": 2, "leave_out": leave_out });
+    ok(&pool, Method::POST, &uri, body).await;
+    let items = list(&pool).await;
+    let names: Vec<_> = items
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| &i["name"])
+        .collect();
+    assert_eq!(names, ["Stock", "Cream", "Basil"]);
+    assert_eq!(items[1]["amounts"][0]["min"], 480.0);
+}

@@ -1,5 +1,5 @@
 //! Turning recipes into things to buy, and the same things into one line.
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
@@ -39,25 +39,89 @@ pub struct ShoppingItem {
     pub default_unit_system: Option<UnitSystem>,
 }
 
+/// One thing a recipe needs, to pick from before it goes on the list.
+#[derive(Clone, Debug, Serialize, TS)]
+#[ts(export)]
+pub struct ShoppingChoice {
+    #[serde(flatten)]
+    #[ts(flatten)]
+    pub item: ShoppingItem,
+    pub optional: bool,
+    /// Probably at home already.
+    pub staple: bool,
+}
+
+/// A `ShoppingChoice` that was not picked.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct LeftOut {
+    pub ingredient_id: Option<i32>,
+    pub name: Option<String>,
+    pub optional: bool,
+}
+
+impl LeftOut {
+    pub fn covers(&self, row: &Row) -> bool {
+        self.optional == row.optional
+            && self.ingredient_id == row.ingredient_id
+            && (row.ingredient_id.is_some() || same_name(self.name.as_ref(), row.name.as_ref()))
+    }
+}
+
+/// What `flatten` found, each thing once. Something both needed and optional is there as both.
+pub fn choices(book: &Book, rows: &[Row]) -> Vec<ShoppingChoice> {
+    [false, true]
+        .into_iter()
+        .flat_map(|optional| {
+            let rows: Vec<Row> = rows
+                .iter()
+                .filter(|row| row.optional == optional)
+                .cloned()
+                .collect();
+            combine(book, &rows).into_iter().map(move |item| {
+                let ingredient = item.ingredient_id.and_then(|id| book.ingredients.get(&id));
+                ShoppingChoice {
+                    staple: ingredient.is_some_and(|i| i.staple == Some(true)),
+                    optional,
+                    item,
+                }
+            })
+        })
+        .collect()
+}
+
+fn same_name(a: Option<&String>, b: Option<&String>) -> bool {
+    a.map(|name| name.to_lowercase()) == b.map(|name| name.to_lowercase())
+}
+
 /// Everything to buy for `scale` batches of a recipe, with sub-recipes broken down.
 pub fn flatten(book: &Book, recipe_id: i32, scale: f64) -> Vec<Row> {
     let mut rows = Vec::new();
     let title = book.recipes.get(&recipe_id).and_then(|r| r.title.clone());
-    collect(book, recipe_id, (scale, scale), 0, &mut rows);
+    collect(book, recipe_id, (scale, scale), false, 0, &mut rows);
     for row in &mut rows {
         row.recipe_title.clone_from(&title);
     }
     rows
 }
 
-fn collect(book: &Book, id: i32, scale: (f64, f64), depth: usize, rows: &mut Vec<Row>) {
+fn collect(
+    book: &Book,
+    id: i32,
+    scale: (f64, f64),
+    optional: bool,
+    depth: usize,
+    rows: &mut Vec<Row>,
+) {
     for line in book.lines.get(&id).into_iter().flatten() {
+        // Everything in an optional sub-recipe is optional.
+        let optional = optional || line.optional == Some(true);
         if let Some(sub) = line.sub_recipe_id.and_then(|id| book.recipes.get(&id))
             && depth < MAX_DEPTH
             && let Ok((low, high)) = batches(line, sub)
         {
             let inner = (scale.0 * low, scale.1 * high);
-            collect(book, sub.id, inner, depth + 1, rows);
+            collect(book, sub.id, inner, optional, depth + 1, rows);
             continue;
         }
         // A sub-recipe whose amount is unknown stays on the list under its own name.
@@ -75,6 +139,7 @@ fn collect(book: &Book, id: i32, scale: (f64, f64), depth: usize, rows: &mut Vec
             qty_min: amount.map(|(low, _)| low * scale.0),
             qty_max: amount.map(|(_, high)| high * scale.1),
             entered_unit: line.entered_unit.clone(),
+            optional,
             ..Row::default()
         });
     }
@@ -91,9 +156,7 @@ pub fn combine(book: &Book, rows: &[Row]) -> Vec<ShoppingItem> {
         let same = |item: &&mut ShoppingItem| {
             item.checked == checked
                 && item.ingredient_id == row.ingredient_id
-                && (ingredient.is_some()
-                    || item.name.as_ref().map(|n| n.to_lowercase())
-                        == name.as_ref().map(|n| n.to_lowercase()))
+                && (ingredient.is_some() || same_name(item.name.as_ref(), name.as_ref()))
         };
         let item = if let Some(found) = items.iter_mut().find(same) {
             found

@@ -43,7 +43,17 @@ test.each<[string, Partial<ParsedLine>]>([
   ["olive oil", { mode: "unspecified", name: "olive oil" }],
   ["• 2 onions", { min: 2, name: "onions" }],
   ["2 limes", { min: 2, name: "limes" }],
-  ["1/4 cup/60 ml water", { min: 0.25, name: "cup/60 ml water" }],
+  ["1/4 cup/60 ml water", { min: 0.25, unit: "cup", name: "water" }],
+  ["250g / 9 oz / 2 cups flour, sifted", { min: 250, unit: "g", name: "flour", prep: "sifted" }],
+  [
+    "0.33333334326744 cup finely diced onion",
+    { min: 1 / 3, unit: "cup", name: "finely diced onion" },
+  ],
+  ["0.67 cup rice", { min: 2 / 3, unit: "cup", name: "rice" }],
+  ["1.33-1.5 cups stock", { mode: "range", min: 1 + 1 / 3, max: 1.5, unit: "cup", name: "stock" }],
+  ["0.13 tsp cayenne", { min: 1 / 8, unit: "tsp", name: "cayenne" }],
+  ["0.33 kg potatoes", { min: 0.33, unit: "kg", name: "potatoes" }],
+  ["1.2 lb beef", { min: 1.2, unit: "lb", name: "beef" }],
   ["1 quart (1L) low-sodium stock", { min: 4, unit: "cup", name: "low-sodium stock" }],
   ["1/4 cup (about 25g) minced sage", { min: 0.25, unit: "cup", name: "minced sage" }],
   [
