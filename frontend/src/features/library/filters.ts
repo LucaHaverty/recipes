@@ -158,16 +158,57 @@ export function countTags(recipes: readonly RecipeSummary[], filters: Filters) {
     .sort((a, b) => a.tag.localeCompare(b.tag));
 }
 
+/** "cuisine:italian" is "italian" in the group "cuisine". Most tags have no group. */
+function splitTag(tag: string) {
+  const [, group = "", label = tag] = /^([^:]*[^:\s])\s*:\s*(\S.*)$/.exec(tag) ?? [];
+  return { group, label };
+}
+
+/**
+ * Tags for the row under the search box: those named like a typed word, then the most used. Leaves
+ * out those that would show nothing. Picking one does not move it. `counted` is from `countTags`.
+ */
+export function quickTags(
+  recipes: readonly RecipeSummary[],
+  counted: readonly { tag: string; count: number }[],
+  filters: Filters,
+) {
+  const words = plain(filters.q).split(/\s+/).filter(Boolean);
+  const named = (tag: string) => words.some((word) => plain(tag).includes(word));
+  const used = new Map<string, number>();
+  for (const tag of recipes.flatMap((r) => r.tags)) used.set(tag, (used.get(tag) ?? 0) + 1);
+  return counted
+    .filter(({ tag, count }) => count > 0 || [...filters.tags, ...filters.not].includes(tag))
+    .map((tag) => ({ ...tag, label: splitTag(tag.tag).label }))
+    .sort(
+      (a, b) =>
+        Number(named(b.tag)) - Number(named(a.tag)) ||
+        (used.get(b.tag) ?? 0) - (used.get(a.tag) ?? 0),
+    );
+}
+
 /** "cuisine:italian" goes under "cuisine". Tags without a group come first, under "". */
 export function groupTags<T extends { tag: string }>(tags: readonly T[]) {
   const groups = new Map<string, (T & { label: string })[]>([["", []]]);
   for (const tag of tags) {
-    const [, group = "", label = tag.tag] = /^([^:]*[^:\s])\s*:\s*(\S.*)$/.exec(tag.tag) ?? [];
+    const { group, label } = splitTag(tag.tag);
     groups.set(group, [...(groups.get(group) ?? []), { ...tag, label }]);
   }
   return [...groups]
     .map(([group, members]) => ({ group, tags: members }))
     .filter(({ tags: members }) => members.length > 0);
+}
+
+type TagChoice = Pick<Filters, "tags" | "not">;
+
+export const tagState = ({ tags, not }: TagChoice, tag: string) =>
+  tags.includes(tag) ? "on" : not.includes(tag) ? "not" : "off";
+
+/** On or off, for the quick row. An excluded tag goes off. */
+export function toggleTag(filters: TagChoice, tag: string): TagChoice {
+  const tags = filters.tags.filter((t) => t !== tag);
+  const not = filters.not.filter((t) => t !== tag);
+  return { not, tags: tagState(filters, tag) === "off" ? [...tags, tag] : tags };
 }
 
 /** Off, then included, then excluded, then off again. */

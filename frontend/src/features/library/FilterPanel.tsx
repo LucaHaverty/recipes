@@ -5,7 +5,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Picked, TagToggle } from "@/components/ui/Tag";
 import { useIngredients } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
-import { countFilters, cycleTag, type Filters, groupTags, noFilters } from "./filters";
+import { countFilters, cycleTag, type Filters, groupTags, noFilters, tagState } from "./filters";
 
 type Props = {
   value: Filters;
@@ -50,9 +50,7 @@ export function FilterPanel({ value, onChange, tags }: Props) {
                 {members.map(({ tag, label, count }) => (
                   <TagToggle
                     key={tag}
-                    state={
-                      value.tags.includes(tag) ? "on" : value.not.includes(tag) ? "not" : "off"
-                    }
+                    state={tagState(value, tag)}
                     count={count}
                     onClick={() => {
                       onChange(cycleTag(value, tag));

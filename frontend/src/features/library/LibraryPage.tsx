@@ -1,5 +1,5 @@
 import { Plus, SlidersHorizontal } from "lucide-react";
-import { useDeferredValue, useMemo } from "react";
+import { memo, useDeferredValue, useMemo } from "react";
 import { RecipeCard, RecipeCardSkeleton } from "@/components/RecipeCard";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
@@ -13,11 +13,13 @@ import type { Settings } from "@/lib/api/types/Settings";
 import { costText, hasCost, minutesText, recipeTitle } from "@/lib/recipe";
 import { useUrlState } from "@/lib/useUrlState";
 import { FilterPanel } from "./FilterPanel";
+import { QuickTags } from "./QuickTags";
 import {
   applyFilters,
   countFilters,
   countTags,
   noFilters,
+  quickTags,
   readFilters,
   type Sort,
   sorts,
@@ -27,7 +29,10 @@ import {
 
 const grid = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 xl:grid-cols-4";
 
-function Card({ recipe, settings }: { recipe: RecipeSummary; settings: Settings | undefined }) {
+type CardProps = { recipe: RecipeSummary; settings: Settings | undefined };
+
+/** Memoized so that typing only redraws what comes or goes. */
+const Card = memo(function Card({ recipe, settings }: CardProps) {
   const { cost } = recipe;
   const minutes = totalMinutes(recipe);
   const known = hasCost(cost) && cost.total.high > 0;
@@ -50,7 +55,7 @@ function Card({ recipe, settings }: { recipe: RecipeSummary; settings: Settings 
       tags={recipe.tags}
     />
   );
-}
+});
 
 export function LibraryPage() {
   const { data: recipes, error, refetch } = useRecipes();
@@ -60,6 +65,7 @@ export function LibraryPage() {
   const deferred = useDeferredValue(filters);
   const shown = useMemo(() => applyFilters(recipes ?? [], deferred), [recipes, deferred]);
   const tags = useMemo(() => countTags(recipes ?? [], deferred), [recipes, deferred]);
+  const quick = useMemo(() => quickTags(recipes ?? [], tags, deferred), [recipes, tags, deferred]);
   const active = countFilters(filters);
   const panel = <FilterPanel value={filters} onChange={change} tags={tags} />;
 
@@ -169,6 +175,7 @@ export function LibraryPage() {
               </Sheet>
             </div>
           </div>
+          <QuickTags tags={quick} picked={filters.tags} excluded={filters.not} onChange={change} />
           {recipes !== undefined && recipes.length > 0 && (
             <p role="status" className="text-sm text-muted">
               {shown.length === recipes.length

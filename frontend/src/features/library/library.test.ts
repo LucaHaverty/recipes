@@ -7,7 +7,9 @@ import {
   type Filters,
   groupTags,
   noFilters,
+  quickTags,
   readFilters,
+  toggleTag,
   writeFilters,
 } from "./filters";
 
@@ -108,6 +110,24 @@ test("a tag cycles through included and excluded", () => {
   expect([on.tags, on.not]).toEqual([["x"], []]);
   expect([not.tags, not.not]).toEqual([[], ["x"]]);
   expect(cycleTag(not, "x")).toEqual(noFilters);
+});
+
+test("a quick tag is on or off, and a press clears an excluded one", () => {
+  const on = toggleTag(noFilters, "x");
+  expect(on).toEqual({ tags: ["x"], not: [] });
+  expect(toggleTag({ ...noFilters, ...on }, "x")).toEqual({ tags: [], not: [] });
+  expect(toggleTag({ ...noFilters, not: ["x"] }, "x")).toEqual({ tags: [], not: [] });
+});
+
+test("quick tags put typed names first, then the most used, without empty ones", () => {
+  const quick = (change: Partial<Filters>) => {
+    const filters = { ...noFilters, ...change };
+    return quickTags(all, countTags(all, filters), filters).map(({ tag }) => tag);
+  };
+  expect(quick({})).toEqual(["dinner", "dessert", "italian", "quick"]);
+  expect(quick({ q: "Itál" })).toEqual(["italian", "dinner"]);
+  expect(quick({ tags: ["italian"] })).toEqual(["dinner", "italian"]);
+  expect(quick({ q: "brulee", tags: ["quick"] })).toEqual(["quick"]);
 });
 
 test("tags with a group are listed under it, after the plain ones", () => {
