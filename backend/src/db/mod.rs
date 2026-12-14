@@ -1,6 +1,7 @@
 pub mod images;
 pub mod ingredients;
 pub mod recipes;
+pub mod sessions;
 pub mod settings;
 pub mod shopping;
 pub mod stores;

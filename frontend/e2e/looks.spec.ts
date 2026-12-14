@@ -252,3 +252,41 @@ test("settings", async ({ page }) => {
   await expect(page.getByLabel("Rename Pasadena")).toBeVisible();
   await check(page, "settings");
 });
+
+test("log in when the app has a password, and again when it has been a while", async ({ page }) => {
+  let logged_in = false;
+  await page.route("**/api/session", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      return route.fulfill({ json: { password_needed: true, logged_in } });
+    }
+    logged_in =
+      request.method() === "POST" &&
+      (request.postDataJSON() as { password: string }).password === "right";
+    return logged_in || request.method() === "DELETE"
+      ? route.fulfill({ status: 204 })
+      : route.fulfill({ status: 422, json: { message: "That is not the password" } });
+  });
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill("wrong");
+  await page.getByLabel("Password").press("Enter");
+  await expect(page.getByText("That is not the password")).toBeVisible();
+  await expect(page.getByRole("navigation")).toBeHidden();
+  await check(page, "login");
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.getByLabel("Password")).toBeVisible();
+
+  logged_in = true;
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  // The session runs out while the page is open.
+  logged_in = false;
+  await page.route("**/api/shopping", (route) =>
+    route.fulfill({ status: 401, json: { message: "Log in to continue" } }),
+  );
+  await page.getByRole("link", { name: "Shopping" }).click();
+  await expect(page.getByLabel("Password")).toBeVisible();
+});

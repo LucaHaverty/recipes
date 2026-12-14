@@ -1,7 +1,7 @@
 use axum::extract::FromRef;
 use sqlx::PgPool;
 
-use super::{backups::Backups, photos::Photos};
+use super::{backups::Backups, login::Login, photos::Photos};
 
 /// What request handlers can ask for, one part at a time.
 #[derive(Clone)]
@@ -9,6 +9,7 @@ pub struct AppState {
     pub pool: PgPool,
     pub photos: Photos,
     pub backups: Backups,
+    pub login: Login,
 }
 
 impl FromRef<AppState> for PgPool {
@@ -26,5 +27,11 @@ impl FromRef<AppState> for Photos {
 impl FromRef<AppState> for Backups {
     fn from_ref(state: &AppState) -> Self {
         state.backups.clone()
+    }
+}
+
+impl FromRef<AppState> for Login {
+    fn from_ref(state: &AppState) -> Self {
+        state.login.clone()
     }
 }

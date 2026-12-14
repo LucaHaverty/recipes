@@ -15,7 +15,16 @@ export default defineConfig({
         short_name: "Recipes",
         display: "standalone",
         start_url: "/",
-        icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+        // The dark page color, so opening the installed app does not flash white.
+        background_color: "#16191d",
+        theme_color: "#16191d",
+        // Phones want PNGs. They are pictures of icon.svg, so redo them when that changes.
+        icons: [
+          { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
       },
       workbox: { navigateFallbackDenylist: [/^\/api/] },
     }),

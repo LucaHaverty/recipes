@@ -6,6 +6,7 @@ Rust (Axum, SQLx, Postgres) + TypeScript (React, Vite, Tailwind, Radix).
 ## Docs: read only the section you need
 - `docs/SPEC.md`: what to build. Find the heading with grep first.
 - `docs/DESIGN.md`: follow it for any UI work.
+- `docs/HOSTING.md`: running, passwords, HTTPS, backups and restoring.
 - `frontend/src/components/INDEX.md`: every shared component and hook.
 
 ## Commands

@@ -109,7 +109,7 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - **Ingredients:** sortable table (cards on phones) with name, category, price, density, default unit, used-in count; inline editing; "Needs data" and "Unverified" filters; click to see recipes using it.
 
 ## Security and deployment
-- Argon2 password hash and session secret from env vars; session cookie; login rate limiting; HTTPS.
+- Optional login: on when `PASSWORD_HASH` (Argon2) is set. Session cookie, hashed tokens in `sessions`, at most 10 wrong passwords in 15 minutes. Steps in `docs/HOSTING.md`.
 - Multi-stage Dockerfile; Axum serves the API and built frontend on one port.
 - Compose: `app` + `postgres`, `restart: unless-stopped`, app bound to `${APP_BIND:-127.0.0.1}:3000` (`0.0.0.0` for phone access on the home network), database not published, everything persisted under `./data`.
 - For now: runs on my PC, used from my phone over the home network by plain HTTP. Later: my Linux server behind an HTTPS proxy, on a subdomain I own. Service worker, full PWA install and wake lock need HTTPS, so they only work after that move. Login must exist before then.

@@ -1,8 +1,10 @@
 import { ErrorText } from "@/components/ErrorText";
 import { StorePicker } from "@/components/StorePicker";
+import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
+import { useLogOut, useSession } from "@/lib/api/session";
 import { useChangeSettings, useSettings } from "@/lib/api/settings";
 import type { Settings } from "@/lib/api/types/Settings";
 import { BackupPanel } from "./BackupPanel";
@@ -60,12 +62,33 @@ const choices: {
   },
 ];
 
+/** Only when the app has a password. */
+function LogOut() {
+  const { data } = useSession();
+  const logOut = useLogOut();
+  if (!data?.password_needed) return null;
+  return (
+    <Button
+      variant="ghost"
+      busy={logOut.isPending}
+      onClick={() => {
+        logOut.mutate();
+      }}
+    >
+      Log out
+    </Button>
+  );
+}
+
 export function SettingsPage() {
   const { data, error } = useSettings();
   const change = useChangeSettings();
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
-      <h1 className="text-title font-semibold">Settings</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-title font-semibold">Settings</h1>
+        <LogOut />
+      </div>
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
         <div className="flex flex-col gap-4 lg:gap-6">
           <Panel title="Prices">

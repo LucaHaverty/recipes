@@ -17,6 +17,8 @@ pub struct ErrorBody {
 pub enum ApiError {
     #[error("Not found")]
     NotFound,
+    #[error("Log in to continue")]
+    LoggedOut,
     #[error("{0}")]
     Conflict(String),
     #[error("{0}")]
@@ -40,6 +42,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
             Self::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
+            Self::LoggedOut => (StatusCode::UNAUTHORIZED, self.to_string()),
             Self::Conflict(message) => (StatusCode::CONFLICT, message),
             Self::Invalid(message) => (StatusCode::UNPROCESSABLE_ENTITY, message),
             Self::Internal(e) => {

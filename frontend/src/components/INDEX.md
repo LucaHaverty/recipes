@@ -42,6 +42,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `recipes.ts`: list, one, save, delete, rate, favorite, upload a photo.
 - `backups.ts`: status of daily backups, download link.
 - `import.ts`: read a recipe from another site.
+- `session.ts`: whether a password is needed, log in, log out.
 - `shopping.ts`: list (refreshed every 5 s), add, add a recipe, check off, remove.
 - `tags.ts`: list, rename or merge, delete.
 - `settings.ts`: `useSettings`, `useChangeSettings`, `useStores`, `useStoreName`, save and delete a store.

@@ -1,12 +1,13 @@
 mod ingredients;
 mod recipes;
+mod session;
 mod shopping;
 mod stores;
 mod tags;
 
 use std::path::Path;
 
-use recipe_manager::shared::{backups::Backups, photos::Photos, state::AppState};
+use recipe_manager::shared::{backups::Backups, login::Login, photos::Photos, state::AppState};
 
 use axum::{
     body::Body,
@@ -18,13 +19,17 @@ use serde_json::Value;
 use sqlx::PgPool;
 use tower::ServiceExt;
 
-async fn send(pool: &PgPool, req: Request<Body>) -> Response {
-    let state = AppState {
+fn state(pool: &PgPool) -> AppState {
+    AppState {
         pool: pool.clone(),
         photos: Photos(std::env::temp_dir()),
         backups: Backups::default(),
-    };
-    let app = recipe_manager::app(state, Path::new("tests/static"));
+        login: Login::default(),
+    }
+}
+
+async fn send(pool: &PgPool, req: Request<Body>) -> Response {
+    let app = recipe_manager::app(state(pool), Path::new("tests/static"));
     app.oneshot(req).await.unwrap()
 }
 
