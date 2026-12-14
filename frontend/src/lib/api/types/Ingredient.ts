@@ -27,6 +27,10 @@ price_per_base: number | null,
  */
 unavailable: boolean | null, 
 /**
+ * The account that added it.
+ */
+created_by: number | null, 
+/**
  * How many recipes have it as an ingredient.
  */
 used_in: number, };

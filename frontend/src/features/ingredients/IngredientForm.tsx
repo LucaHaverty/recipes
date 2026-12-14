@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Field, Select, TextArea } from "@/components/ui/Field";
 import { useDeleteIngredient, useSaveIngredient, useVerifyIngredient } from "@/lib/api/ingredients";
+import { useViewer } from "@/lib/api/session";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { type Draft, type DraftErrors, fromDraft, toDraft } from "./draft";
 import { MergeInto } from "./MergeInto";
@@ -23,6 +24,7 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
   const save = useSaveIngredient();
   const remove = useDeleteIngredient();
   const verify = useVerifyIngredient();
+  const { admin } = useViewer();
   const busy = save.isPending || remove.isPending || verify.isPending;
 
   const submit = (andVerify: boolean) => {
@@ -97,13 +99,13 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
       </Checkbox>
       <TextArea label="Notes" {...bind("notes")} />
 
-      {ingredient && <MergeInto ingredient={ingredient} onDone={onClose} />}
+      {admin && ingredient && <MergeInto ingredient={ingredient} onDone={onClose} />}
       <ErrorText error={save.error ?? remove.error ?? verify.error} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" busy={busy}>
           Save
         </Button>
-        {ingredient && !ingredient.verified && (
+        {admin && ingredient && !ingredient.verified && (
           <Button
             disabled={busy}
             onClick={() => {
@@ -116,7 +118,7 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        {ingredient?.verified && (
+        {admin && ingredient?.verified && (
           <Button
             variant="ghost"
             disabled={busy}
@@ -127,7 +129,7 @@ export function IngredientForm({ ingredient, categories, onClose }: Props) {
             Mark unverified
           </Button>
         )}
-        {ingredient && (
+        {admin && ingredient && (
           <ConfirmButton
             confirm="Tap again to delete"
             disabled={busy}

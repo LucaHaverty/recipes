@@ -13,6 +13,8 @@ Rust (Axum, SQLx, Postgres) + TypeScript (React, Vite, Tailwind, Radix).
 - `scripts/check`: format, lint, types and tests for what changed. A Stop hook runs it for you.
 - `scripts/check --all`: adds unused code, duplicates, build and Playwright. Run before calling a feature done.
 - `docker compose up -d --build`: run the real app at http://localhost:3000 (data in `data/`).
+- Add an account, when asked: `printf '%s\n' PASSWORD | docker compose exec -T app recipe-manager account add NAME`,
+  with `--admin` after the name for an admin. Also `account list` and `account remove NAME`.
 - Dev: `docker compose -f docker-compose.dev.yml up -d --wait`, then `cargo run` in `backend/` with
   `DATABASE_URL=postgres://postgres:dev@127.0.0.1:5433/postgres` and `npm run dev` in `frontend/`.
   Stop the Docker app first, as both use port 3000.
@@ -38,6 +40,8 @@ Rust (Axum, SQLx, Postgres) + TypeScript (React, Vite, Tailwind, Radix).
 - Tokens only: no raw hex or one-off spacing.
 - New shared components go in `INDEX.md` and `/styleguide`.
 - API types are generated from Rust by the backend tests (`#[ts(export)]`). Never hand-write them.
+- Everyone may read everything. Handlers take `Admin` for what affects everyone, and check `check_edit`
+  for recipes and ingredients. Add new routes to the list in `tests/api/accounts.rs`.
 - No user-entered field is ever required. Save it and flag what is missing.
 - Never weaken or delete a test to pass it. Tell me instead.
 - Bugs: failing test first, then fix.

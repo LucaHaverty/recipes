@@ -30,7 +30,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `IngredientRowEditor`: the same line while being edited.
 - `DragHandle`: drag or arrow keys to reorder a list's rows.
 - `QuickAdd`: text box that adds a line on Enter, or many on paste.
-- `Rating`: five stars.
+- `Rating`: five stars. Without `onChange` it only shows them.
 - `Markdown`: formatted notes and steps.
 - `TimerBar`, `TimerButton`: kitchen timers that follow you between pages.
 - `CostSummary`: total, per serving and issues, each with an optional fix button. A `missing` issue turns it into a red "+" lower bound.
@@ -43,7 +43,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `recipes.ts`: list, one, save, delete, rate, favorite, upload a photo.
 - `backups.ts`: status of daily backups, download link.
 - `import.ts`: read a recipe from another site.
-- `session.ts`: whether a password is needed, log in, log out.
+- `session.ts`: `useViewer` (who is logged in, `admin`, `canEdit`), log in, log out.
 - `shopping.ts`: list (refreshed every 5 s), add, what a recipe needs, add a recipe, check off, remove.
 - `tags.ts`: list, rename or merge, delete.
 - `settings.ts`: `useSettings`, `useChangeSettings`, `useStores`, `useStoreName`, save and delete a store.

@@ -13,6 +13,7 @@ use crate::domain::{
     costing::Book,
     units::{Kind, Unit, UnitSystem, unit_info},
 };
+use crate::shared::viewer::Viewer;
 
 #[derive(Clone, Debug, Serialize, FromRow, TS)]
 #[ts(export)]
@@ -44,6 +45,9 @@ pub struct Recipe {
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub updated_at: OffsetDateTime,
+    /// The account that added it, and its name.
+    pub created_by: Option<i32>,
+    pub author: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS, sqlx::Type)]
@@ -142,6 +146,7 @@ pub struct LineInput {
 pub async fn book(pool: &PgPool) -> anyhow::Result<Book> {
     let recipes: Vec<Recipe> = sqlx::query_as(
         "SELECT r.*,
+             (SELECT username FROM accounts a WHERE a.id = r.created_by) AS author,
              (SELECT coalesce(jsonb_agg(t.name ORDER BY t.name), '[]')
               FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id
               WHERE rt.recipe_id = r.id) AS tags,
@@ -194,6 +199,13 @@ pub async fn steps(pool: &PgPool, recipe_id: i32) -> sqlx::Result<Vec<Step>> {
     .await
 }
 
+pub async fn creator(pool: &PgPool, id: i32) -> sqlx::Result<Option<i32>> {
+    sqlx::query_scalar("SELECT created_by FROM recipes WHERE id = $1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+}
+
 pub struct Saved {
     pub id: i32,
     /// Photos the recipe no longer has.
@@ -206,12 +218,14 @@ pub async fn save(
     pool: &PgPool,
     id: Option<i32>,
     input: &RecipeInput,
+    viewer: &Viewer,
 ) -> sqlx::Result<Result<Saved, Cycle>> {
     let mut tx = pool.begin().await?;
     let id = match id {
         Some(id) => id,
         None => {
-            sqlx::query_scalar("INSERT INTO recipes DEFAULT VALUES RETURNING id")
+            sqlx::query_scalar("INSERT INTO recipes (created_by) VALUES ($1) RETURNING id")
+                .bind(viewer.id())
                 .fetch_one(&mut *tx)
                 .await?
         }
@@ -225,7 +239,7 @@ pub async fn save(
             .await?;
     }
     for (order, line) in (0..).zip(&input.lines) {
-        write_line(&mut tx, id, order, line).await?;
+        write_line(&mut tx, id, order, line, viewer).await?;
     }
     if let Some(title) = cycle(&mut tx, id).await? {
         return Ok(Err(Cycle(title)));
@@ -292,6 +306,7 @@ async fn write_line(
     recipe_id: i32,
     order: i32,
     line: &LineInput,
+    viewer: &Viewer,
 ) -> sqlx::Result<()> {
     // What the line points at may have been deleted while it was being edited.
     let sub_recipe_id: Option<i32> = sqlx::query_scalar("SELECT id FROM recipes WHERE id = $1")
@@ -312,7 +327,7 @@ async fn write_line(
         .fetch_optional(&mut *db)
         .await?;
         if let (None, true, Some(name)) = (ingredient_id, line.link, &line.name) {
-            ingredient_id = Some(ingredients::insert_named(&mut *db, Some(name)).await?);
+            ingredient_id = Some(ingredients::insert_named(&mut *db, Some(name), viewer).await?);
         }
     }
     let linked = sub_recipe_id.is_some() || ingredient_id.is_some();

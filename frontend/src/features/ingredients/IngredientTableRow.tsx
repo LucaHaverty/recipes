@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Flag } from "@/components/ui/Flag";
 import { Tag } from "@/components/ui/Tag";
 import { useVerifyIngredient } from "@/lib/api/ingredients";
+import { useViewer } from "@/lib/api/session";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { formatMoney, formatNumber } from "@/lib/number";
 import { cupWeight } from "./draft";
@@ -35,10 +36,11 @@ function UsedIn({ ingredient: { id, used_in: count } }: { ingredient: Ingredient
   );
 }
 
-type Props = { ingredient: Ingredient; onEdit: () => void };
+type Props = { ingredient: Ingredient; onEdit: (() => void) | undefined };
 
 export function IngredientTableRow({ ingredient, onEdit }: Props) {
   const verify = useVerifyIngredient();
+  const { admin } = useViewer();
   const name = ingredient.name ?? "Unnamed ingredient";
   const density = ingredient.density_g_per_ml;
   return (
@@ -72,7 +74,7 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
       </Wide>
       <td className="py-1 pr-0.5">
         <div className="flex items-center justify-end gap-1">
-          {!ingredient.verified && (
+          {admin && !ingredient.verified && (
             <Button
               aria-label={`Verify ${name}`}
               busy={verify.isPending}
@@ -83,9 +85,11 @@ export function IngredientTableRow({ ingredient, onEdit }: Props) {
               Verify
             </Button>
           )}
-          <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} onClick={onEdit}>
-            <Pencil aria-hidden className="size-4" />
-          </Button>
+          {onEdit && (
+            <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} onClick={onEdit}>
+              <Pencil aria-hidden className="size-4" />
+            </Button>
+          )}
         </div>
       </td>
     </tr>

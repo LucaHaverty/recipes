@@ -18,6 +18,7 @@ use crate::{
         input::{non_blank, not_negative, text},
         photos::Photos,
         state::AppState,
+        viewer::Viewer,
     },
 };
 
@@ -144,28 +145,36 @@ async fn detail(pool: &PgPool, id: i32) -> ApiResult<Json<RecipeDetail>> {
 async fn create(
     State(pool): State<PgPool>,
     State(photos): State<Photos>,
+    viewer: Viewer,
     Json(input): Json<RecipeInput>,
 ) -> ApiResult<(StatusCode, Json<RecipeDetail>)> {
-    let saved = save(&pool, &photos, None, input).await?;
+    let saved = save(&pool, &photos, &viewer, None, input).await?;
     Ok((StatusCode::CREATED, saved))
 }
 
 async fn update(
     State(pool): State<PgPool>,
     State(photos): State<Photos>,
+    viewer: Viewer,
     Path(id): Path<i32>,
     Json(input): Json<RecipeInput>,
 ) -> ApiResult<Json<RecipeDetail>> {
-    save(&pool, &photos, Some(id), input).await
+    check_edit(&pool, &viewer, id).await?;
+    save(&pool, &photos, &viewer, Some(id), input).await
+}
+
+async fn check_edit(pool: &PgPool, viewer: &Viewer, id: i32) -> ApiResult<()> {
+    viewer.check_edit(db::creator(pool, id).await?)
 }
 
 async fn save(
     pool: &PgPool,
     photos: &Photos,
+    viewer: &Viewer,
     id: Option<i32>,
     input: RecipeInput,
 ) -> ApiResult<Json<RecipeDetail>> {
-    match db::save(pool, id, &clean(input)?).await? {
+    match db::save(pool, id, &clean(input)?, viewer).await? {
         Ok(saved) => {
             photos.delete(&saved.unused_files).await;
             detail(pool, saved.id).await
@@ -182,8 +191,10 @@ async fn save(
 async fn delete(
     State(pool): State<PgPool>,
     State(photos): State<Photos>,
+    viewer: Viewer,
     Path(id): Path<i32>,
 ) -> ApiResult<StatusCode> {
+    check_edit(&pool, &viewer, id).await?;
     let unused_files = db::delete(&pool, id).await?;
     photos.delete(&unused_files).await;
     Ok(StatusCode::NO_CONTENT)
@@ -196,9 +207,11 @@ struct Rating {
 
 async fn rate(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Path(id): Path<i32>,
     Json(Rating { rating }): Json<Rating>,
 ) -> ApiResult<StatusCode> {
+    check_edit(&pool, &viewer, id).await?;
     if rating.is_some_and(|r| !(1..=5).contains(&r)) {
         return Err(ApiError::Invalid("A rating is 1 to 5".into()));
     }
@@ -213,9 +226,11 @@ struct Favorite {
 
 async fn favorite(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Path(id): Path<i32>,
     Json(Favorite { is_favorite }): Json<Favorite>,
 ) -> ApiResult<StatusCode> {
+    check_edit(&pool, &viewer, id).await?;
     db::set_favorite(&pool, id, is_favorite).await?;
     Ok(StatusCode::NO_CONTENT)
 }

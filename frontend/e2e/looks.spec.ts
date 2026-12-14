@@ -39,6 +39,8 @@ const recipe = {
   images: [],
   created_at: "2026-01-02T00:00:00Z",
   updated_at: "2026-01-02T00:00:00Z",
+  created_by: 2,
+  author: "sam",
   cost,
 };
 const blank = {
@@ -294,29 +296,104 @@ test("settings", async ({ page }) => {
   await check(page, "settings");
 });
 
-test("log in when the app has a password, and again when it has been a while", async ({ page }) => {
+test("a standard account sees everything but changes only its own", async ({ page }) => {
+  let id = 3;
+  await page.route("**/api/session", (route) =>
+    route.fulfill({
+      json: {
+        password_needed: true,
+        logged_in: true,
+        account: { id, username: "guest", admin: false },
+      },
+    }),
+  );
+  await page.goto("/recipes/1");
+  await expect(page.getByText("Added by sam")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Rated 4 of 5" })).toBeVisible();
+  await expect(page.getByText("Uses unverified data: Olive oil")).toBeVisible();
+  for (const name of ["Favorite", "4 of 5", "Delete", "Verify"]) {
+    await expect(page.getByRole("button", { name })).toBeHidden();
+  }
+  await expect(page.getByRole("link", { name: "Edit recipe" })).toBeHidden();
+  await expect(page.getByLabel("Prices from")).toBeDisabled();
+  await check(page, "recipe-of-somebody-else");
+  await page.goto("/recipes/1/edit");
+  await expect(page.getByText("This is not your recipe")).toBeVisible();
+  await page.getByRole("link", { name: "Make your own copy" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Weeknight pizza (copy)");
+
+  const ingredient = {
+    ...blank,
+    id: 1,
+    name: "Olive oil",
+    aliases: null,
+    category: null,
+    notes: null,
+    verified: false,
+    staple: null,
+    store_id: 1,
+    price: null,
+    price_per_amount: null,
+    price_per_unit: null,
+    price_per_base: null,
+    unavailable: null,
+    created_by: 1,
+    used_in: 0,
+  };
+  await page.route("**/api/ingredients", (route) =>
+    route.fulfill({ json: [ingredient, { ...ingredient, id: 2, name: "Sumac", created_by: 3 }] }),
+  );
+  await page.goto("/ingredients?edit=1");
+  await page.getByRole("button", { name: "Edit Sumac" }).click();
+  await expect(page.getByRole("form", { name: "Edit Sumac" })).toBeVisible();
+  for (const name of ["Edit Olive oil", "Save & verify", "Delete", "Verify Olive oil"]) {
+    await expect(page.getByRole("button", { name })).toBeHidden();
+  }
+  await expect(page.getByRole("button", { name: "Set prices" })).toBeHidden();
+  await page.goto("/settings");
+  await expect(page.getByText("only an admin can change them")).toBeVisible();
+  await expect(page.getByLabel("Theme")).toBeHidden();
+
+  // The recipe's own author.
+  id = 2;
+  await page.goto("/recipes/1");
+  await expect(page.getByRole("link", { name: "Edit recipe" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete" })).toBeVisible();
+  await expect(page.getByText("Added by sam")).toBeHidden();
+});
+
+test("log in when the app has accounts, and again when it has been a while", async ({ page }) => {
   let logged_in = false;
+  let sent: unknown;
   await page.route("**/api/session", async (route) => {
     const request = route.request();
     if (request.method() === "GET") {
-      return route.fulfill({ json: { password_needed: true, logged_in } });
+      const account = logged_in ? { id: 1, username: "cook", admin: true } : null;
+      return route.fulfill({ json: { password_needed: true, logged_in, account } });
     }
-    logged_in =
-      request.method() === "POST" &&
-      (request.postDataJSON() as { password: string }).password === "right";
+    sent = request.postDataJSON();
+    logged_in = request.method() === "POST" && (sent as { password: string }).password === "right";
     return logged_in || request.method() === "DELETE"
       ? route.fulfill({ status: 204 })
-      : route.fulfill({ status: 422, json: { message: "That is not the password" } });
+      : route.fulfill({
+          status: 422,
+          json: { message: "That username and password do not match" },
+        });
   });
   await page.goto("/settings");
+  await page.getByLabel("Username").fill("cook");
   await page.getByLabel("Password").fill("wrong");
   await page.getByLabel("Password").press("Enter");
-  await expect(page.getByText("That is not the password")).toBeVisible();
+  await expect(page.getByText("That username and password do not match")).toBeVisible();
   await expect(page.getByRole("navigation")).toBeHidden();
   await check(page, "login");
+  expect(sent).toEqual({ username: "cook", password: "wrong", remember: false });
   await page.getByLabel("Password").fill("right");
+  await page.getByLabel("Keep me logged in").check();
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  expect(sent).toEqual({ username: "cook", password: "right", remember: true });
+  await expect(page.getByText("cook", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByLabel("Password")).toBeVisible();
 

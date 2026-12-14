@@ -5,7 +5,6 @@ services:
     ports:
       - "${APP_BIND:-127.0.0.1}:3000:3000"
     environment:
-      PASSWORD_HASH: ${PASSWORD_HASH:-}
       DATABASE_URL: postgres://recipes:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/recipes
     volumes:
       - ./data/images:/data/images

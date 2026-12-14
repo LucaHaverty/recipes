@@ -21,6 +21,7 @@ use crate::{
         error::{ApiError, ApiResult},
         input::{not_negative, text},
         state::AppState,
+        viewer::Viewer,
     },
 };
 
@@ -32,13 +33,14 @@ pub fn router() -> Router<AppState> {
         .route("/remove", post(remove))
 }
 
-async fn list(State(pool): State<PgPool>) -> ApiResult<Json<Vec<ShoppingItem>>> {
+async fn list(State(pool): State<PgPool>, viewer: Viewer) -> ApiResult<Json<Vec<ShoppingItem>>> {
     let book = recipes::book(&pool).await?;
-    Ok(Json(combine(&book, &db::list(&pool).await?)))
+    Ok(Json(combine(&book, &db::list(&pool, viewer.id()).await?)))
 }
 
 async fn add(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Json(mut input): Json<ShoppingInput>,
 ) -> ApiResult<StatusCode> {
     text(&mut input.name);
@@ -54,7 +56,7 @@ async fn add(
         ..Row::default()
     };
     let mut tx = pool.begin().await?;
-    db::add(&mut tx, &[row]).await?;
+    db::add(&mut tx, viewer.id(), &[row]).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -84,13 +86,14 @@ struct AddRecipe {
 
 async fn add_recipe(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Path(id): Path<i32>,
     Json(AddRecipe { scale, leave_out }): Json<AddRecipe>,
 ) -> ApiResult<StatusCode> {
     let (_, mut rows) = recipe_rows(&pool, id, scale).await?;
     rows.retain(|row| !leave_out.iter().any(|left| left.covers(row)));
     let mut tx = pool.begin().await?;
-    db::add(&mut tx, &rows).await?;
+    db::add(&mut tx, viewer.id(), &rows).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -113,9 +116,10 @@ struct Checked {
 
 async fn check(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Json(Checked { ids, checked }): Json<Checked>,
 ) -> ApiResult<StatusCode> {
-    db::set_checked(&pool, &ids, checked).await?;
+    db::set_checked(&pool, viewer.id(), &ids, checked).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -124,7 +128,11 @@ struct Ids {
     ids: Vec<i32>,
 }
 
-async fn remove(State(pool): State<PgPool>, Json(Ids { ids }): Json<Ids>) -> ApiResult<StatusCode> {
-    db::remove(&pool, &ids).await?;
+async fn remove(
+    State(pool): State<PgPool>,
+    viewer: Viewer,
+    Json(Ids { ids }): Json<Ids>,
+) -> ApiResult<StatusCode> {
+    db::remove(&pool, viewer.id(), &ids).await?;
     Ok(StatusCode::NO_CONTENT)
 }

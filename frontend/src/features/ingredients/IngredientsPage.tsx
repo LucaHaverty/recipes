@@ -8,6 +8,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useIngredients } from "@/lib/api/ingredients";
+import { useViewer } from "@/lib/api/session";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
 import { useUrlState } from "@/lib/useUrlState";
 import {
@@ -48,6 +49,7 @@ const scrollTo = (row: HTMLElement | null) => {
 
 export function IngredientsPage() {
   const { data, error, refetch } = useIngredients();
+  const { admin, canEdit } = useViewer();
   const [{ q: search, show: filter, sort, pricing }, show] = useUrlState(read, write);
   const [editing, setEditing] = useState<number | "new" | undefined>(
     // Links from recipes open the ingredient that needs fixing.
@@ -76,7 +78,7 @@ export function IngredientsPage() {
       </thead>
       <tbody className="max-lg:[&>tr:first-child]:border-t-0">
         {rows.map((ingredient) =>
-          editing === ingredient.id ? (
+          editing === ingredient.id && canEdit(ingredient) ? (
             <tr key={ingredient.id} ref={scrollTo} className="border-t border-line bg-raised">
               <td colSpan={columns.length + 2}>
                 <IngredientForm ingredient={ingredient} categories={categories} onClose={close} />
@@ -86,9 +88,13 @@ export function IngredientsPage() {
             <IngredientTableRow
               key={ingredient.id}
               ingredient={ingredient}
-              onEdit={() => {
-                setEditing(ingredient.id);
-              }}
+              onEdit={
+                canEdit(ingredient)
+                  ? () => {
+                      setEditing(ingredient.id);
+                    }
+                  : undefined
+              }
             />
           ),
         )}
@@ -124,7 +130,7 @@ export function IngredientsPage() {
     const nothing = (
       <Message title="Nothing matches" action={<Button onClick={showAll}>Show all</Button>} />
     );
-    if (pricing) {
+    if (pricing && admin) {
       content = (
         <PriceList
           key={[search, filter, sort, data[0]?.store_id].join()}
@@ -152,14 +158,16 @@ export function IngredientsPage() {
       </div>
       <div className="grid grid-cols-[1fr_auto] items-end gap-3 lg:max-w-md">
         <StorePicker />
-        <Button
-          aria-pressed={pricing}
-          onClick={() => {
-            show({ pricing: !pricing });
-          }}
-        >
-          {pricing ? "Done" : "Set prices"}
-        </Button>
+        {admin && (
+          <Button
+            aria-pressed={pricing}
+            onClick={() => {
+              show({ pricing: !pricing });
+            }}
+          >
+            {pricing ? "Done" : "Set prices"}
+          </Button>
+        )}
       </div>
       <div className="grid gap-3 lg:grid-cols-[2fr_2fr_1fr]">
         <Field

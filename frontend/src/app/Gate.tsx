@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Outlet } from "react-router";
 import { ErrorText } from "@/components/ErrorText";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { useLogIn, useSession } from "@/lib/api/session";
 
-/** Asks for the password first, if this app has one. */
+/** Asks who it is first, if this app has accounts. */
 export function Gate() {
   const { data, isPending } = useSession();
   if (isPending) return null;
@@ -15,7 +16,9 @@ export function Gate() {
 }
 
 function LogIn() {
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
   const logIn = useLogIn();
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-4">
@@ -24,9 +27,18 @@ function LogIn() {
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          logIn.mutate(password);
+          logIn.mutate({ username, password, remember });
         }}
       >
+        <Field
+          label="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          value={username}
+          onChange={(e) => {
+            setUsername(e.target.value);
+          }}
+        />
         <Field
           label="Password"
           type="password"
@@ -36,6 +48,9 @@ function LogIn() {
             setPassword(e.target.value);
           }}
         />
+        <Checkbox checked={remember} onChange={setRemember}>
+          Keep me logged in on this device
+        </Checkbox>
         <ErrorText error={logIn.error} />
         <Button type="submit" variant="primary" busy={logIn.isPending}>
           Log in

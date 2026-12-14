@@ -102,6 +102,7 @@ test("the screen looks right and is accessible", async ({ page }) => {
     verified: true,
     is_liquid: null,
     staple: null,
+    created_by: null,
     store_id: 1,
     unavailable: null,
     used_in: 0,

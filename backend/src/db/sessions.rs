@@ -1,27 +1,36 @@
 use sqlx::PgPool;
 
-const DAYS: i32 = 180;
-/// How long a browser should keep its cookie, in seconds.
-pub const SECONDS: i32 = DAYS * 24 * 60 * 60;
+use super::accounts::Account;
 
-pub async fn create(pool: &PgPool, token_hash: &str) -> sqlx::Result<()> {
+pub async fn create(
+    pool: &PgPool,
+    token_hash: &str,
+    account_id: i32,
+    days: i32,
+) -> sqlx::Result<()> {
     sqlx::query("DELETE FROM sessions WHERE expires_at < now()")
         .execute(pool)
         .await?;
-    sqlx::query("INSERT INTO sessions VALUES ($1, now() + make_interval(days => $2))")
-        .bind(token_hash)
-        .bind(DAYS)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "INSERT INTO sessions (token_hash, account_id, expires_at)
+         VALUES ($1, $2, now() + make_interval(days => $3))",
+    )
+    .bind(token_hash)
+    .bind(account_id)
+    .bind(days)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
-pub async fn is_valid(pool: &PgPool, token_hash: &str) -> sqlx::Result<bool> {
-    sqlx::query_scalar(
-        "SELECT EXISTS (SELECT FROM sessions WHERE token_hash = $1 AND expires_at > now())",
+/// Who a browser is logged in as.
+pub async fn account(pool: &PgPool, token_hash: &str) -> sqlx::Result<Option<Account>> {
+    sqlx::query_as(
+        "SELECT a.id, a.username, a.admin FROM sessions s JOIN accounts a ON a.id = s.account_id
+         WHERE s.token_hash = $1 AND s.expires_at > now()",
     )
     .bind(token_hash)
-    .fetch_one(pool)
+    .fetch_optional(pool)
     .await
 }
 

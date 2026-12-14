@@ -15,6 +15,7 @@ use crate::{
         error::{ApiError, ApiResult},
         input::{name_taken, text},
         state::AppState,
+        viewer::Admin,
     },
 };
 
@@ -29,6 +30,7 @@ async fn list(State(pool): State<PgPool>) -> ApiResult<Json<Vec<Store>>> {
 }
 
 async fn create(
+    _: Admin,
     State(pool): State<PgPool>,
     Json(mut input): Json<StoreInput>,
 ) -> ApiResult<(StatusCode, Json<Store>)> {
@@ -39,6 +41,7 @@ async fn create(
 }
 
 async fn rename(
+    _: Admin,
     State(pool): State<PgPool>,
     Path(id): Path<i32>,
     Json(mut input): Json<StoreInput>,
@@ -49,7 +52,11 @@ async fn rename(
     Ok(Json(saved.map_err(|e| taken(e, name))?))
 }
 
-async fn delete(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<StatusCode> {
+async fn delete(
+    _: Admin,
+    State(pool): State<PgPool>,
+    Path(id): Path<i32>,
+) -> ApiResult<StatusCode> {
     if settings::get(&pool).await?.store_id == Some(id) {
         let message = "This store is in use. Switch to another store before deleting it.";
         return Err(ApiError::Conflict(message.into()));

@@ -10,8 +10,6 @@ pub struct Config {
     pub images_dir: PathBuf,
     /// Where daily backups go. There are none without it.
     pub backup_dir: Option<PathBuf>,
-    /// Asks for a password when set. Made by `recipe-manager hash-password`.
-    pub password_hash: Option<String>,
 }
 
 impl Config {
@@ -26,7 +24,6 @@ impl Config {
                 .unwrap_or_else(|_| "../data/dev-images".into())
                 .into(),
             backup_dir: env::var("BACKUP_DIR").ok().map(Into::into),
-            password_hash: env::var("PASSWORD_HASH").ok(),
         })
     }
 }

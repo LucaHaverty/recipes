@@ -100,6 +100,8 @@ const recipe: RecipeDetail = {
   images: [],
   created_at: "",
   updated_at: "",
+  created_by: null,
+  author: null,
   cost: {
     total: { low: 0, high: 0 },
     per_serving: null,

@@ -15,6 +15,7 @@ const flour: Ingredient = {
   default_unit: null,
   is_liquid: null,
   staple: null,
+  created_by: null,
   store_id: 1,
   unavailable: null,
   used_in: 0,

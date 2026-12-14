@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
-import { useLogOut, useSession } from "@/lib/api/session";
+import { useLogOut, useViewer } from "@/lib/api/session";
 import { useChangeSettings, useSettings } from "@/lib/api/settings";
 import type { Settings } from "@/lib/api/types/Settings";
 import { BackupPanel } from "./BackupPanel";
@@ -62,75 +62,91 @@ const choices: {
   },
 ];
 
-/** Only when the app has a password. */
+/** Only when the app has accounts. */
 function LogOut() {
-  const { data } = useSession();
+  const { account } = useViewer();
   const logOut = useLogOut();
-  if (!data?.password_needed) return null;
+  if (!account) return null;
   return (
-    <Button
-      variant="ghost"
-      busy={logOut.isPending}
-      onClick={() => {
-        logOut.mutate();
-      }}
-    >
-      Log out
-    </Button>
+    <div className="flex min-w-0 items-center">
+      <p className="truncate text-muted">{account.username}</p>
+      <Button
+        variant="ghost"
+        busy={logOut.isPending}
+        onClick={() => {
+          logOut.mutate();
+        }}
+      >
+        Log out
+      </Button>
+    </div>
   );
 }
 
 export function SettingsPage() {
-  const { data, error } = useSettings();
-  const change = useChangeSettings();
+  const { admin } = useViewer();
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-title font-semibold">Settings</h1>
         <LogOut />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <Panel title="Prices">
-            <div className="p-4">
-              <StorePicker label="Use prices from" />
+      {admin ? (
+        <Everything />
+      ) : (
+        <p className="text-muted">
+          These are the same for everyone, so only an admin can change them.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Everything() {
+  const { data, error } = useSettings();
+  const change = useChangeSettings();
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <Panel title="Prices">
+          <div className="p-4">
+            <StorePicker label="Use prices from" />
+          </div>
+        </Panel>
+        <StoresPanel />
+        <BackupPanel />
+      </div>
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <Panel title="Display">
+          {error && !data && (
+            <Message tone="error" title="Could not load settings">
+              {error.message}
+            </Message>
+          )}
+          {data && (
+            <div className="flex flex-col gap-4 p-4">
+              {choices.map(({ key, label, options }) => (
+                <Select
+                  key={key}
+                  label={label}
+                  value={String(data[key])}
+                  onChange={(e) => {
+                    const picked = options.find((o) => String(o.value) === e.target.value);
+                    if (picked) change.mutate({ [key]: picked.value });
+                  }}
+                >
+                  {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              ))}
+              <ErrorText error={change.error} />
             </div>
-          </Panel>
-          <StoresPanel />
-          <BackupPanel />
-        </div>
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <Panel title="Display">
-            {error && !data && (
-              <Message tone="error" title="Could not load settings">
-                {error.message}
-              </Message>
-            )}
-            {data && (
-              <div className="flex flex-col gap-4 p-4">
-                {choices.map(({ key, label, options }) => (
-                  <Select
-                    key={key}
-                    label={label}
-                    value={String(data[key])}
-                    onChange={(e) => {
-                      const picked = options.find((o) => String(o.value) === e.target.value);
-                      if (picked) change.mutate({ [key]: picked.value });
-                    }}
-                  >
-                    {options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
-                ))}
-                <ErrorText error={change.error} />
-              </div>
-            )}
-          </Panel>
-          <TagsPanel />
-        </div>
+          )}
+        </Panel>
+        <TagsPanel />
       </div>
     </div>
   );

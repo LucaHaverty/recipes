@@ -13,6 +13,7 @@ use crate::{
         error::{ApiError, ApiResult},
         input::{name_taken, non_blank, not_negative, text},
         state::AppState,
+        viewer::{Admin, Viewer},
     },
 };
 
@@ -32,10 +33,11 @@ async fn list(State(pool): State<PgPool>) -> ApiResult<Json<Vec<Ingredient>>> {
 
 async fn create(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Json(input): Json<IngredientInput>,
 ) -> ApiResult<(StatusCode, Json<Ingredient>)> {
     let input = clean(input)?;
-    let saved = db::create(&pool, &input)
+    let saved = db::create(&pool, &input, &viewer)
         .await
         .map_err(|e| taken(e, &input))?;
     Ok((StatusCode::CREATED, Json(saved)))
@@ -49,12 +51,17 @@ struct UpdateQuery {
 
 async fn update(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Path(id): Path<i32>,
     Query(query): Query<UpdateQuery>,
     Json(input): Json<IngredientInput>,
 ) -> ApiResult<Json<Ingredient>> {
+    check_edit(&pool, &viewer, id).await?;
+    if query.verify {
+        viewer.check_admin()?;
+    }
     let input = clean(input)?;
-    let saved = db::update(&pool, id, &input, query.verify)
+    let saved = db::update(&pool, id, &input, query.verify, &viewer)
         .await
         .map_err(|e| taken(e, &input))?;
     Ok(Json(saved))
@@ -62,21 +69,25 @@ async fn update(
 
 async fn set_price(
     State(pool): State<PgPool>,
+    viewer: Viewer,
     Path(id): Path<i32>,
     Json(input): Json<PriceInput>,
 ) -> ApiResult<Json<Ingredient>> {
+    check_edit(&pool, &viewer, id).await?;
     check_price(&input)?;
     let mut db = pool.acquire().await?;
-    db::get(&mut db, id).await?;
     db::set_price(&mut db, id, &input).await?;
+    if !viewer.is_admin() {
+        db::set_verified(&mut db, id, false).await?;
+    }
     Ok(Json(db::get(&mut db, id).await?))
 }
 
-async fn verify(pool: State<PgPool>, id: Path<i32>) -> ApiResult<Json<Ingredient>> {
+async fn verify(_: Admin, pool: State<PgPool>, id: Path<i32>) -> ApiResult<Json<Ingredient>> {
     set_verified(pool, id, true).await
 }
 
-async fn unverify(pool: State<PgPool>, id: Path<i32>) -> ApiResult<Json<Ingredient>> {
+async fn unverify(_: Admin, pool: State<PgPool>, id: Path<i32>) -> ApiResult<Json<Ingredient>> {
     set_verified(pool, id, false).await
 }
 
@@ -91,6 +102,7 @@ async fn set_verified(
 }
 
 async fn merge(
+    _: Admin,
     State(pool): State<PgPool>,
     Path((id, into)): Path<(i32, i32)>,
 ) -> ApiResult<Json<Ingredient>> {
@@ -102,12 +114,21 @@ async fn merge(
     Ok(Json(db::merge(&pool, id, into).await?))
 }
 
-async fn delete(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<StatusCode> {
+async fn delete(
+    _: Admin,
+    State(pool): State<PgPool>,
+    Path(id): Path<i32>,
+) -> ApiResult<StatusCode> {
     if db::delete(&pool, id).await? {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
     }
+}
+
+async fn check_edit(pool: &PgPool, viewer: &Viewer, id: i32) -> ApiResult<()> {
+    let ingredient = db::get(&mut *pool.acquire().await?, id).await?;
+    viewer.check_edit(ingredient.created_by)
 }
 
 fn clean(mut input: IngredientInput) -> ApiResult<IngredientInput> {

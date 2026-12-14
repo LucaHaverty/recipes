@@ -22,4 +22,8 @@ yield_qty: number | null, yield_kind: Kind | null, yield_unit: string | null, de
 /**
  * The first is the cover.
  */
-images: Array<Image>, created_at: string, updated_at: string, };
+images: Array<Image>, created_at: string, updated_at: string, 
+/**
+ * The account that added it, and its name.
+ */
+created_by: number | null, author: string | null, };

@@ -29,18 +29,23 @@ pub struct ShoppingInput {
     pub entered_unit: Option<String>,
 }
 
-pub async fn list(pool: &PgPool) -> sqlx::Result<Vec<Row>> {
-    sqlx::query_as("SELECT * FROM shopping_items ORDER BY id")
-        .fetch_all(pool)
-        .await
+/// Everyone has their own list. Without accounts there is one, which belongs to nobody.
+pub async fn list(pool: &PgPool, owner: Option<i32>) -> sqlx::Result<Vec<Row>> {
+    sqlx::query_as(
+        "SELECT * FROM shopping_items WHERE account_id IS NOT DISTINCT FROM $1 ORDER BY id",
+    )
+    .bind(owner)
+    .fetch_all(pool)
+    .await
 }
 
-pub async fn add(db: &mut PgConnection, rows: &[Row]) -> sqlx::Result<()> {
+pub async fn add(db: &mut PgConnection, owner: Option<i32>, rows: &[Row]) -> sqlx::Result<()> {
     for row in rows {
         sqlx::query(
             "INSERT INTO shopping_items
-                 (ingredient_id, name, recipe_title, qty_min, qty_max, entered_unit)
-             VALUES ($1, $2, $3, $4, $5, $6)",
+                 (ingredient_id, name, recipe_title, qty_min, qty_max, entered_unit,
+                  account_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(row.ingredient_id)
         .bind(&row.name)
@@ -48,25 +53,39 @@ pub async fn add(db: &mut PgConnection, rows: &[Row]) -> sqlx::Result<()> {
         .bind(row.qty_min)
         .bind(row.qty_max)
         .bind(&row.entered_unit)
+        .bind(owner)
         .execute(&mut *db)
         .await?;
     }
     Ok(())
 }
 
-pub async fn set_checked(pool: &PgPool, ids: &[i32], checked: bool) -> sqlx::Result<()> {
-    sqlx::query("UPDATE shopping_items SET checked = $2 WHERE id = ANY($1)")
-        .bind(ids)
-        .bind(checked)
-        .execute(pool)
-        .await?;
+pub async fn set_checked(
+    pool: &PgPool,
+    owner: Option<i32>,
+    ids: &[i32],
+    checked: bool,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE shopping_items SET checked = $2
+         WHERE id = ANY($1) AND account_id IS NOT DISTINCT FROM $3",
+    )
+    .bind(ids)
+    .bind(checked)
+    .bind(owner)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
-pub async fn remove(pool: &PgPool, ids: &[i32]) -> sqlx::Result<()> {
-    sqlx::query("DELETE FROM shopping_items WHERE id = ANY($1)")
-        .bind(ids)
-        .execute(pool)
-        .await?;
+pub async fn remove(pool: &PgPool, owner: Option<i32>, ids: &[i32]) -> sqlx::Result<()> {
+    sqlx::query(
+        "DELETE FROM shopping_items
+         WHERE id = ANY($1) AND account_id IS NOT DISTINCT FROM $2",
+    )
+    .bind(ids)
+    .bind(owner)
+    .execute(pool)
+    .await?;
     Ok(())
 }

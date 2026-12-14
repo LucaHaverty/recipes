@@ -17,6 +17,7 @@ use crate::shared::{
     backups::{BackupStatus, Backups},
     error::{ApiError, ApiResult},
     state::AppState,
+    viewer::Admin,
 };
 
 pub fn router() -> Router<AppState> {
@@ -25,12 +26,16 @@ pub fn router() -> Router<AppState> {
         .route("/download", get(download))
 }
 
-async fn status(State(backups): State<Backups>) -> Json<BackupStatus> {
+async fn status(_: Admin, State(backups): State<Backups>) -> Json<BackupStatus> {
     Json(backups.status().await)
 }
 
 /// Makes a new backup, so what is downloaded is never out of date.
-async fn download(State(backups): State<Backups>, request: Request) -> ApiResult<Response> {
+async fn download(
+    _: Admin,
+    State(backups): State<Backups>,
+    request: Request,
+) -> ApiResult<Response> {
     let path = backups.make().await?.ok_or(ApiError::NotFound)?;
     let name = path.file_name().and_then(|name| Path::new(name).to_str());
     let attachment = format!("attachment; filename=\"{}\"", name.unwrap_or("recipes.zip"));

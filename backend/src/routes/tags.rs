@@ -12,6 +12,7 @@ use crate::{
         error::{ApiError, ApiResult},
         input::non_blank,
         state::AppState,
+        viewer::Admin,
     },
 };
 
@@ -26,6 +27,7 @@ async fn list(State(pool): State<PgPool>) -> ApiResult<Json<Vec<Tag>>> {
 }
 
 async fn rename(
+    _: Admin,
     State(pool): State<PgPool>,
     Path(id): Path<i32>,
     Json(input): Json<TagInput>,
@@ -36,7 +38,11 @@ async fn rename(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn delete(State(pool): State<PgPool>, Path(id): Path<i32>) -> ApiResult<StatusCode> {
+async fn delete(
+    _: Admin,
+    State(pool): State<PgPool>,
+    Path(id): Path<i32>,
+) -> ApiResult<StatusCode> {
     db::delete(&pool, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

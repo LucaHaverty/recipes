@@ -2,7 +2,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, PgPool, types::Json};
 use ts_rs::TS;
 
-use crate::domain::units::{Unit, UnitSystem, price_per_base};
+use crate::{
+    domain::units::{Unit, UnitSystem, price_per_base},
+    shared::viewer::Viewer,
+};
 
 /// An ingredient with its price at the selected store.
 #[derive(Clone, Debug, Serialize, FromRow, TS)]
@@ -32,6 +35,8 @@ pub struct Ingredient {
     pub price_per_base: Option<f64>,
     /// The selected store does not sell it.
     pub unavailable: Option<bool>,
+    /// The account that added it.
+    pub created_by: Option<i32>,
     /// How many recipes have it as an ingredient.
     #[ts(type = "number")]
     pub used_in: i64,
@@ -100,10 +105,13 @@ pub async fn get(db: &mut PgConnection, id: i32) -> sqlx::Result<Ingredient> {
         .await
 }
 
-/// The user typed it in, so it counts as verified.
-pub async fn create(pool: &PgPool, input: &IngredientInput) -> sqlx::Result<Ingredient> {
+pub async fn create(
+    pool: &PgPool,
+    input: &IngredientInput,
+    viewer: &Viewer,
+) -> sqlx::Result<Ingredient> {
     let mut tx = pool.begin().await?;
-    let id = insert_named(&mut tx, None).await?;
+    let id = insert_named(&mut tx, None, viewer).await?;
     write(&mut tx, id, input).await?;
     set_price(&mut tx, id, &input.price).await?;
     let saved = get(&mut tx, id).await?;
@@ -111,29 +119,37 @@ pub async fn create(pool: &PgPool, input: &IngredientInput) -> sqlx::Result<Ingr
     Ok(saved)
 }
 
-/// A new ingredient of the user's with only a name.
-pub async fn insert_named(db: &mut PgConnection, name: Option<&str>) -> sqlx::Result<i32> {
+/// A new ingredient with only a name. What an admin types in counts as verified.
+pub async fn insert_named(
+    db: &mut PgConnection,
+    name: Option<&str>,
+    viewer: &Viewer,
+) -> sqlx::Result<i32> {
     sqlx::query_scalar(
-        "INSERT INTO ingredients (name, verified, verified_at, source)
-         VALUES ($1, true, now(), 'user') RETURNING id",
+        "INSERT INTO ingredients (name, verified, verified_at, source, created_by)
+         VALUES ($1, $2, CASE WHEN $2 THEN now() END, 'user', $3) RETURNING id",
     )
     .bind(name)
+    .bind(viewer.is_admin())
+    .bind(viewer.id())
     .fetch_one(db)
     .await
 }
 
-/// Leaves `verified` alone unless `verify` is set.
+/// Leaves `verified` alone unless `verify` is set. A change by anybody but an admin undoes it, as
+/// what was checked is no longer what is there.
 pub async fn update(
     pool: &PgPool,
     id: i32,
     input: &IngredientInput,
     verify: bool,
+    viewer: &Viewer,
 ) -> sqlx::Result<Ingredient> {
     let mut tx = pool.begin().await?;
     write(&mut tx, id, input).await?;
     set_price(&mut tx, id, &input.price).await?;
-    if verify {
-        set_verified(&mut tx, id, true).await?;
+    if verify || !viewer.is_admin() {
+        set_verified(&mut tx, id, verify).await?;
     }
     let saved = get(&mut tx, id).await?;
     tx.commit().await?;

@@ -36,6 +36,8 @@ function recipe(title: string | null, tags: string[], extra: Extra = {}): Recipe
     images: [],
     created_at: `2026-01-0${next}`,
     updated_at: "",
+    created_by: null,
+    author: null,
     line_names: ["Salt"],
     ingredient_ids: extra.uses ?? [],
     cost: {

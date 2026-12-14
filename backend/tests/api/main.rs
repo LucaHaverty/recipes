@@ -1,3 +1,4 @@
+mod accounts;
 mod ingredients;
 mod recipes;
 mod session;

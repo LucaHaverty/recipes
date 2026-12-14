@@ -11,6 +11,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tag } from "@/components/ui/Tag";
 import { useDeleteRecipe, useFavoriteRecipe, useRateRecipe, useRecipe } from "@/lib/api/recipes";
+import { useViewer } from "@/lib/api/session";
 import type { RecipeDetail } from "@/lib/api/types/RecipeDetail";
 import { hasCost, minutesText, recipeTitle } from "@/lib/recipe";
 import { AddToList } from "./AddToList";
@@ -61,6 +62,8 @@ function Recipe({ recipe }: { recipe: RecipeDetail }) {
   const rate = useRateRecipe();
   const favorite = useFavoriteRecipe();
   const remove = useDeleteRecipe();
+  const { account, canEdit } = useViewer();
+  const mine = canEdit(recipe);
   const title = recipeTitle(recipe);
   const time = timeText(recipe);
   const loved = recipe.is_favorite ?? false;
@@ -71,25 +74,30 @@ function Recipe({ recipe }: { recipe: RecipeDetail }) {
       <header className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <h1 className="text-title font-semibold wrap-anywhere">{title}</h1>
-          <div className="flex shrink-0 print:hidden">
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Favorite"
-              aria-pressed={loved}
-              onClick={() => {
-                favorite.mutate({ id: recipe.id, favorite: !loved });
-              }}
-            >
-              <Heart aria-hidden className={loved ? "size-5 fill-current text-ink" : "size-5"} />
-            </Button>
-            <LinkButton to={`${url}/edit`} size="icon" variant="ghost" aria-label="Edit recipe">
-              <Pencil aria-hidden className="size-5" />
-            </LinkButton>
-          </div>
+          {mine && (
+            <div className="flex shrink-0 print:hidden">
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Favorite"
+                aria-pressed={loved}
+                onClick={() => {
+                  favorite.mutate({ id: recipe.id, favorite: !loved });
+                }}
+              >
+                <Heart aria-hidden className={loved ? "size-5 fill-current text-ink" : "size-5"} />
+              </Button>
+              <LinkButton to={`${url}/edit`} size="icon" variant="ghost" aria-label="Edit recipe">
+                <Pencil aria-hidden className="size-5" />
+              </LinkButton>
+            </div>
+          )}
         </div>
         {recipe.description !== null && <p>{recipe.description}</p>}
         {time && <p className="text-muted">{time}</p>}
+        {recipe.author && recipe.created_by !== account?.id && (
+          <p className="text-muted">Added by {recipe.author}</p>
+        )}
         {recipe.tags.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {recipe.tags.map((tag) => (
@@ -99,14 +107,20 @@ function Recipe({ recipe }: { recipe: RecipeDetail }) {
             ))}
           </div>
         )}
-        <div className="print:hidden">
-          <Rating
-            value={recipe.rating}
-            onChange={(rating) => {
-              rate.mutate({ id: recipe.id, rating });
-            }}
-          />
-        </div>
+        {(mine || recipe.rating !== null) && (
+          <div className="print:hidden">
+            <Rating
+              value={recipe.rating}
+              onChange={
+                mine
+                  ? (rating) => {
+                      rate.mutate({ id: recipe.id, rating });
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        )}
         <ErrorText error={rate.error ?? favorite.error} />
       </header>
 
@@ -134,7 +148,7 @@ function Recipe({ recipe }: { recipe: RecipeDetail }) {
             {recipe.lines.length === 0 ? (
               <Message
                 title="No ingredients yet"
-                action={<LinkButton to={`${url}/edit`}>Add ingredients</LinkButton>}
+                action={mine && <LinkButton to={`${url}/edit`}>Add ingredients</LinkButton>}
               />
             ) : (
               <RecipeLines
@@ -253,15 +267,17 @@ function Recipe({ recipe }: { recipe: RecipeDetail }) {
         >
           Export JSON
         </Button>
-        <ConfirmButton
-          confirm="Delete for good"
-          disabled={remove.isPending}
-          onConfirm={() => {
-            remove.mutate(recipe.id, { onSuccess: () => void navigate("/") });
-          }}
-        >
-          Delete
-        </ConfirmButton>
+        {mine && (
+          <ConfirmButton
+            confirm="Delete for good"
+            disabled={remove.isPending}
+            onConfirm={() => {
+              remove.mutate(recipe.id, { onSuccess: () => void navigate("/") });
+            }}
+          >
+            Delete
+          </ConfirmButton>
+        )}
         <ErrorText error={remove.error} />
       </footer>
     </article>

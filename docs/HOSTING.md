@@ -13,23 +13,26 @@ It starts again by itself with Docker. To update: `git pull && docker compose up
 Set `APP_BIND=0.0.0.0` in `.env` and run `docker compose up -d`. On the same network, open
 `http://<this computer's address>:3000`. Find the address with `ipconfig` or `ip addr`.
 
-Everyone on that network can then use the app unless you set a password.
+Everyone on that network can then use the app unless you add an account.
 
-## Password
-Set one before the app can be reached from the internet.
+## Accounts
+Add one before the app can be reached from the internet. Until there is one, there is no login.
 
-1. `docker compose run --rm -T app recipe-manager hash-password`, type a password of at least 10
-   characters and press Enter. It shows on screen as you type.
-2. Add the line it prints to `.env` exactly as it is, quotes included.
-3. `docker compose up -d`
+```
+docker compose exec -T app recipe-manager account add NAME --admin
+```
 
-A browser stays logged in for 180 days. Changing the password logs every browser out. Without
-`PASSWORD_HASH` there is no login.
+Type a password of at least 8 characters and press Enter. It shows on screen as you type. Leave out
+`--admin` for somebody who can see everything but only change what they add themselves.
+
+- Adding a name again gives it a new password and role, and logs it out everywhere.
+- `account list` shows them all, and `account remove NAME` removes one. What it added stays.
+- Removing the last account turns the login off again.
 
 ## On a server, with HTTPS
 HTTPS also makes installing the app, and keeping the screen on while cooking, work on phones.
 
-1. Set a password, and leave `APP_BIND=127.0.0.1` so that only the proxy can reach the app.
+1. Add an account, and leave `APP_BIND=127.0.0.1` so that only the proxy can reach the app.
 2. Point your (sub)domain at the server.
 3. Put a proxy in front. With [Caddy](https://caddyserver.com), which gets certificates itself, the
    whole `Caddyfile` is:

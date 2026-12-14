@@ -8,7 +8,7 @@ A personal recipe manager: a growing ingredient database, tags, sub-recipes, uni
 - **Rounded for reading, exact on demand.**
 - Tags only, no folders.
 
-Non-goals: multi-user, sharing, public pages, native apps, scale beyond a few thousand recipes, nutrition (for now).
+Non-goals: sign-up pages, separate libraries per person, public pages, native apps, scale beyond a few thousand recipes, nutrition (for now).
 
 ## Data model
 Postgres. Quantities and prices are `double precision`. All tables have ids; main records have `created_at`/`updated_at`.
@@ -47,9 +47,9 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 ## Verified ingredients
 - Seed about 30 common ingredients (up to 100 later) with density, each-weight, category and a source cited in `notes`. They load unverified.
 - Re-seeding inserts only new `seed_key`s and never overwrites.
-- Ingredients I create are verified immediately.
+- Ingredients an admin creates are verified immediately. Others' start unverified, and become unverified again when they change them.
 - **Mark unverified** undoes it.
-- Only my **Verify** action verifies (on each row, detail view, and inline where it appears). Editing doesn't; the form offers **Save & verify**. No "verify all".
+- Only an admin's **Verify** action verifies (on each row, detail view, and inline where it appears). Editing doesn't; the form offers **Save & verify**. No "verify all".
 - Unverified data is still used, and results from it are amber.
 
 ## Units
@@ -111,7 +111,8 @@ Postgres. Quantities and prices are `double precision`. All tables have ids; mai
 - **Ingredients:** sortable table (cards on phones) with name, category, price, density, default unit, used-in count; inline editing; "Needs data" and "Unverified" filters; click to see recipes using it.
 
 ## Security and deployment
-- Optional login: on when `PASSWORD_HASH` (Argon2) is set. Session cookie, hashed tokens in `sessions`, at most 10 wrong passwords in 15 minutes. Steps in `docs/HOSTING.md`.
+- **Accounts:** a username and password (Argon2), added on the command line only. Without any, there is no login and everyone can do everything. "Keep me logged in" keeps the cookie for 180 days, otherwise until the browser closes. Hashed tokens in `sessions`, at most 10 wrong passwords in 15 minutes. Steps in `docs/HOSTING.md`.
+- **Who may do what:** everyone who is logged in sees all recipes and ingredients, and can add both. A recipe or ingredient is changed only by whoever added it or an admin. Only admins verify, merge and delete ingredients, switch or edit stores, change settings and tags, and see backups. Everyone has their own shopping list.
 - Multi-stage Dockerfile; Axum serves the API and built frontend on one port.
 - Compose: `app` + `postgres`, `restart: unless-stopped`, app bound to `${APP_BIND:-127.0.0.1}:3000` (`0.0.0.0` for phone access on the home network), database not published, everything persisted under `./data`.
 - For now: runs on my PC, used from my phone over the home network by plain HTTP. Later: my Linux server behind an HTTPS proxy, on a subdomain I own. Service worker, full PWA install and wake lock need HTTPS, so they only work after that move. Login must exist before then.

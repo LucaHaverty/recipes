@@ -1,5 +1,7 @@
+use anyhow::{bail, ensure};
 use recipe_manager::{
-    app, db,
+    app,
+    db::{self, accounts},
     shared::{
         backups::Backups,
         config::Config,
@@ -8,6 +10,7 @@ use recipe_manager::{
         state::AppState,
     },
 };
+use sqlx::PgPool;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -18,18 +21,13 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    if std::env::args().nth(1).as_deref() == Some("hash-password") {
-        let mut password = String::new();
-        std::io::stdin().read_line(&mut password)?;
-        let hash = hash_password(password.trim_end_matches(['\r', '\n']))?;
-        // Quoted, as Docker would otherwise read each $ as the start of a variable.
-        println!("PASSWORD_HASH='{hash}'");
-        return Ok(());
-    }
-
     let config = Config::from_env()?;
-    let login = Login::new(config.password_hash)?;
     let pool = db::connect(&config.database_url).await?;
+
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    if !words.is_empty() {
+        return account(&pool, &words).await;
+    }
 
     db::ingredients::seed(&pool, &db::ingredients::starter_seeds()).await?;
 
@@ -55,13 +53,53 @@ async fn main() -> anyhow::Result<()> {
                 pool,
                 photos,
                 backups,
-                login,
+                login: Login::default(),
             },
             &config.static_dir,
         ),
     )
     .with_graceful_shutdown(shutdown())
     .await?;
+    Ok(())
+}
+
+/// `account add NAME [--admin]`, `account remove NAME` and `account list`. Accounts are only made
+/// here, by whoever runs the server.
+async fn account(pool: &PgPool, words: &[String]) -> anyhow::Result<()> {
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let (name, admin) = match words[..] {
+        ["account", "list"] => {
+            for account in accounts::list(pool).await? {
+                let role = if account.admin { "admin" } else { "standard" };
+                println!("{} ({role})", account.username);
+            }
+            return Ok(());
+        }
+        ["account", "remove", name] => {
+            ensure!(
+                accounts::remove(pool, name).await?,
+                "There is no account called {name}"
+            );
+            println!("Removed {name}");
+            if !accounts::any(pool).await? {
+                println!("No accounts are left, so everyone who can reach the app can use it");
+            }
+            return Ok(());
+        }
+        ["account", "add", name] => (name, false),
+        ["account", "add", name, "--admin"] => (name, true),
+        _ => bail!("Use: account add NAME [--admin], account remove NAME, or account list"),
+    };
+    ensure!(
+        !name.is_empty() && !name.starts_with('-') && !name.contains(char::is_whitespace),
+        "A username cannot have spaces or start with a dash"
+    );
+    // Not an argument, as those are visible to everyone on the computer.
+    let mut password = String::new();
+    std::io::stdin().read_line(&mut password)?;
+    let hash = hash_password(password.trim_end_matches(['\r', '\n']))?;
+    accounts::save(pool, name, &hash, admin).await?;
+    println!("{name} can log in");
     Ok(())
 }
 

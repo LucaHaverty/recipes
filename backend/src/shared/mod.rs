@@ -6,3 +6,4 @@ pub mod input;
 pub mod login;
 pub mod photos;
 pub mod state;
+pub mod viewer;

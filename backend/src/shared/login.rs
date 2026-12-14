@@ -1,7 +1,7 @@
-//! The one password that protects the app, for when it is not only on a home network.
+//! Checking passwords, and the tokens browsers get for a right one.
 use std::{
     fmt::Write,
-    sync::Arc,
+    sync::{Arc, LazyLock},
     time::{Duration, Instant},
 };
 
@@ -11,27 +11,26 @@ use argon2::{
     password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 use sha2::{Digest, Sha256};
+use sqlx::PgPool;
 use tokio::sync::Mutex;
 
 use super::error::{ApiError, ApiResult};
+use crate::db::accounts::{self, Account};
 
-const SHORTEST: usize = 10;
+const SHORTEST: usize = 8;
 /// Wrong passwords allowed within `WINDOW`, from everyone together. An address can be faked, so
 /// counting per address would not slow down somebody who is guessing.
 const MAX_WRONG: usize = 10;
 const WINDOW: Duration = Duration::from_mins(15);
 
-struct Inner {
-    password_hash: String,
-    /// When wrong passwords were tried. Locked while one is checked, so checks happen one by one.
-    wrong: Mutex<Vec<Instant>>,
-}
+/// Checked for names that do not exist, so those take as long to refuse as a wrong password.
+static NOBODY: LazyLock<String> =
+    LazyLock::new(|| hash_password("no account has this password").unwrap_or_default());
 
-/// Without a password everyone who can reach the app can use it.
+/// When wrong passwords were tried. Locked while one is checked, so checks happen one by one.
 #[derive(Clone, Default)]
-pub struct Login(Option<Arc<Inner>>);
+pub struct Login(Arc<Mutex<Vec<Instant>>>);
 
-/// Turns a password into what `PASSWORD_HASH` should be.
 pub fn hash_password(password: &str) -> anyhow::Result<String> {
     ensure!(
         password.chars().count() >= SHORTEST,
@@ -43,56 +42,55 @@ pub fn hash_password(password: &str) -> anyhow::Result<String> {
     Ok(hash.to_string())
 }
 
+/// False for a hash it cannot read.
+fn is_right(password: &str, hash: &str) -> bool {
+    PasswordHash::new(hash).is_ok_and(|hash| {
+        Argon2::default()
+            .verify_password(password.as_bytes(), &hash)
+            .is_ok()
+    })
+}
+
 impl Login {
-    /// Refuses a hash it cannot read, as starting without a password would be worse.
-    pub fn new(password_hash: Option<String>) -> anyhow::Result<Self> {
-        let Some(password_hash) = password_hash.filter(|hash| !hash.trim().is_empty()) else {
-            return Ok(Self(None));
-        };
-        PasswordHash::new(&password_hash)
-            .map_err(|e| anyhow!("PASSWORD_HASH is not one made by hash-password: {e}"))?;
-        Ok(Self(Some(Arc::new(Inner {
-            password_hash,
-            wrong: Mutex::default(),
-        }))))
-    }
-
-    pub fn is_needed(&self) -> bool {
-        self.0.is_some()
-    }
-
-    /// Checks a password, and returns a new token for this browser to keep.
-    pub async fn log_in(&self, password: String) -> ApiResult<String> {
-        let inner = self.0.as_ref().ok_or(ApiError::NotFound)?;
-        let mut wrong = inner.wrong.lock().await;
+    pub async fn check(
+        &self,
+        pool: &PgPool,
+        username: &str,
+        password: String,
+    ) -> ApiResult<Account> {
+        let mut wrong = self.0.lock().await;
         wrong.retain(|at| at.elapsed() < WINDOW);
         if wrong.len() >= MAX_WRONG {
             return Err(ApiError::Invalid(
                 "Too many wrong passwords. Try again in 15 minutes.".into(),
             ));
         }
-        let hash = inner.password_hash.clone();
+        let (account, hash) = accounts::find(pool, username.trim()).await?.unzip();
         let right = tokio::task::spawn_blocking(move || {
-            PasswordHash::new(&hash).is_ok_and(|hash| {
-                Argon2::default()
-                    .verify_password(password.as_bytes(), &hash)
-                    .is_ok()
-            })
+            is_right(&password, hash.as_deref().unwrap_or(&NOBODY))
         });
-        if !right.await.map_err(anyhow::Error::from)? {
-            wrong.push(Instant::now());
-            return Err(ApiError::Invalid("That is not the password".into()));
+        if right.await.map_err(anyhow::Error::from)?
+            && let Some(account) = account
+        {
+            return Ok(account);
         }
-        let mut token = [0; 32];
-        getrandom::fill(&mut token).map_err(|e| anyhow!("{e}"))?;
-        Ok(hex(&token))
+        wrong.push(Instant::now());
+        Err(ApiError::Invalid(
+            "That username and password do not match".into(),
+        ))
     }
+}
 
-    /// What is stored for a token. Includes the password, so changing that logs everyone out.
-    pub fn token_hash(&self, token: &str) -> String {
-        let password_hash = self.0.as_ref().map_or("", |inner| &inner.password_hash);
-        hex(&Sha256::digest(format!("{password_hash}{token}")))
-    }
+/// For a browser to keep.
+pub fn new_token() -> anyhow::Result<String> {
+    let mut token = [0; 32];
+    getrandom::fill(&mut token).map_err(|e| anyhow!("{e}"))?;
+    Ok(hex(&token))
+}
+
+/// What is stored for a token, so that reading the database does not let anybody in.
+pub fn token_hash(token: &str) -> String {
+    hex(&Sha256::digest(token))
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -107,12 +105,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_unreadable_hash_never_means_no_password() {
-        assert!(Login::new(Some("hunter2".into())).is_err());
-        assert!(!Login::new(None).unwrap().is_needed());
-        assert!(!Login::new(Some(" ".into())).unwrap().is_needed());
+    fn only_the_right_password_matches_and_an_unreadable_hash_matches_nothing() {
         let hash = hash_password("long enough").unwrap();
-        assert!(Login::new(Some(hash)).unwrap().is_needed());
+        assert!(is_right("long enough", &hash));
+        assert!(!is_right("long enougH", &hash));
+        assert!(!is_right("", ""));
+        assert!(!is_right("hunter2", "hunter2"));
         assert!(hash_password("short").is_err());
     }
 }

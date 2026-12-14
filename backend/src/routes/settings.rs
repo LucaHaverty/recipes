@@ -10,6 +10,7 @@ use crate::{
     shared::{
         error::{ApiError, ApiResult},
         state::AppState,
+        viewer::Admin,
     },
 };
 
@@ -23,6 +24,7 @@ async fn read(State(pool): State<PgPool>) -> ApiResult<Json<Settings>> {
 
 /// Takes any subset of `Settings` and leaves the rest alone.
 async fn change(
+    _: Admin,
     State(pool): State<PgPool>,
     Json(changes): Json<Map<String, Value>>,
 ) -> ApiResult<Json<Settings>> {

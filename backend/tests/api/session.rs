@@ -9,17 +9,22 @@ use axum::{
     },
     response::Response,
 };
-use recipe_manager::shared::login::{Login, hash_password};
+use recipe_manager::{db::accounts, shared::login::hash_password};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
 const PASSWORD: &str = "correct horse";
 
-fn app(pool: &PgPool, password: &str) -> Router {
-    let mut state = super::state(pool);
-    state.login = Login::new(Some(hash_password(password).unwrap())).unwrap();
-    recipe_manager::app(state, Path::new("tests/static"))
+/// The app just after starting, with one account.
+async fn app(pool: &PgPool, password: &str) -> Router {
+    let hash = hash_password(password).unwrap();
+    accounts::save(pool, "Cook", &hash, true).await.unwrap();
+    restarted(pool)
+}
+
+fn restarted(pool: &PgPool) -> Router {
+    recipe_manager::app(super::state(pool), Path::new("tests/static"))
 }
 
 async fn send(app: &Router, method: Method, uri: &str, cookie: &str, json: Value) -> Response {
@@ -35,7 +40,7 @@ async fn send(app: &Router, method: Method, uri: &str, cookie: &str, json: Value
 }
 
 async fn log_in(app: &Router, password: &str) -> Response {
-    let body = json!({ "password": password });
+    let body = json!({ "username": " cook", "password": password, "remember": true });
     send(app, Method::POST, "/api/session", "", body).await
 }
 
@@ -46,7 +51,7 @@ async fn can_read(app: &Router, cookie: &str) -> bool {
 
 #[sqlx::test]
 async fn nothing_is_open_without_logging_in(pool: PgPool) {
-    let app = app(&pool, PASSWORD);
+    let app = app(&pool, PASSWORD).await;
     for (method, uri) in [
         (Method::GET, "/api/recipes"),
         (Method::GET, "/api/ingredients"),
@@ -78,7 +83,7 @@ async fn nothing_is_open_without_logging_in(pool: PgPool) {
 
 #[sqlx::test]
 async fn logging_in_and_out(pool: PgPool) {
-    let site = app(&pool, PASSWORD);
+    let site = app(&pool, PASSWORD).await;
     let wrong = log_in(&site, "correct horses").await;
     assert_eq!(wrong.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert!(wrong.headers().get(SET_COOKIE).is_none());
@@ -86,21 +91,57 @@ async fn logging_in_and_out(pool: PgPool) {
     let right = log_in(&site, PASSWORD).await;
     assert_eq!(right.status(), StatusCode::NO_CONTENT);
     let set = right.headers()[SET_COOKIE].to_str().unwrap();
-    for flag in ["HttpOnly", "SameSite=Lax", "Secure"] {
+    for flag in ["HttpOnly", "SameSite=Lax", "Secure", "Max-Age=15552000"] {
         assert!(set.contains(flag), "{set}");
     }
     let cookie = set.split(';').next().unwrap();
     assert!(can_read(&site, cookie).await);
 
-    // A restart keeps it, a new password does not.
-    assert!(!can_read(&app(&pool, "another password"), cookie).await);
+    // A restart keeps it.
+    assert!(can_read(&restarted(&pool), cookie).await);
     send(&site, Method::DELETE, "/api/session", cookie, Value::Null).await;
     assert!(!can_read(&site, cookie).await);
+
+    // A new password does not.
+    let again = log_in(&site, PASSWORD).await;
+    let cookie = again.headers()[SET_COOKIE].to_str().unwrap();
+    let cookie = cookie.split(';').next().unwrap();
+    assert!(can_read(&site, cookie).await);
+    let site = app(&pool, "another password").await;
+    assert!(!can_read(&site, cookie).await);
+    let old = log_in(&site, PASSWORD).await;
+    assert_eq!(old.status(), StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test]
+async fn the_browser_forgets_unless_asked_to_remember(pool: PgPool) {
+    let app = app(&pool, PASSWORD).await;
+    let body = json!({ "username": "cook", "password": PASSWORD });
+    let response = send(&app, Method::POST, "/api/session", "", body).await;
+    let set = response.headers()[SET_COOKIE].to_str().unwrap();
+    assert!(!set.contains("Max-Age"), "{set}");
+    let cookie = set.split(';').next().unwrap();
+    assert!(can_read(&app, cookie).await);
+
+    let response = send(&app, Method::GET, "/api/session", cookie, Value::Null).await;
+    let session: Value = serde_json::from_str(&super::body(response).await).unwrap();
+    assert_eq!(session["account"]["username"], "Cook");
+    assert_eq!(session["account"]["admin"], true);
+}
+
+#[sqlx::test]
+async fn an_unknown_username_looks_like_a_wrong_password(pool: PgPool) {
+    let app = app(&pool, PASSWORD).await;
+    let body = json!({ "username": "nobody", "password": PASSWORD });
+    let unknown = send(&app, Method::POST, "/api/session", "", body).await;
+    let wrong = log_in(&app, "correct horses").await;
+    assert_eq!(unknown.status(), wrong.status());
+    assert_eq!(super::body(unknown).await, super::body(wrong).await);
 }
 
 #[sqlx::test]
 async fn guessing_is_cut_off(pool: PgPool) {
-    let app = app(&pool, PASSWORD);
+    let app = app(&pool, PASSWORD).await;
     for _ in 0..10 {
         log_in(&app, "guess").await;
     }

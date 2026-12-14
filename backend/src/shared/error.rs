@@ -20,6 +20,8 @@ pub enum ApiError {
     #[error("Log in to continue")]
     LoggedOut,
     #[error("{0}")]
+    Forbidden(&'static str),
+    #[error("{0}")]
     Conflict(String),
     #[error("{0}")]
     Invalid(String),
@@ -43,6 +45,7 @@ impl IntoResponse for ApiError {
         let (status, message) = match self {
             Self::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
             Self::LoggedOut => (StatusCode::UNAUTHORIZED, self.to_string()),
+            Self::Forbidden(message) => (StatusCode::FORBIDDEN, message.to_owned()),
             Self::Conflict(message) => (StatusCode::CONFLICT, message),
             Self::Invalid(message) => (StatusCode::UNPROCESSABLE_ENTITY, message),
             Self::Internal(e) => {

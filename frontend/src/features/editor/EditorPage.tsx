@@ -11,6 +11,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useIngredients } from "@/lib/api/ingredients";
 import { useRecipe, useRecipes, useSaveRecipe } from "@/lib/api/recipes";
+import { useViewer } from "@/lib/api/session";
 import { readUnit, unitWords } from "@/lib/units/parse";
 import { unitInfo } from "@/lib/units/units";
 import { type Draft, emptyDraft, findErrors, toCopy, toDraft, toInput } from "./draft";
@@ -30,6 +31,7 @@ export function EditorPage() {
   const copied = search.get("from");
   const source = id ?? (copied === null ? undefined : Number(copied));
   const { data: recipe, error, isFetchedAfterMount } = useRecipe(source);
+  const { canEdit } = useViewer();
 
   if (source === undefined) {
     return <Editor key="new" id={undefined} name="new" saved={emptyDraft} basedOn="" />;
@@ -47,6 +49,16 @@ export function EditorPage() {
   }
   // Wait for the latest version, so editing never starts from an old copy.
   if (!recipe || !isFetchedAfterMount) return <Skeleton width="half" />;
+  if (id !== undefined && !canEdit(recipe)) {
+    return (
+      <Message
+        title="This is not your recipe"
+        action={<LinkButton to={`/recipes/new?from=${id}`}>Make your own copy</LinkButton>}
+      >
+        Only whoever added it, or an admin, can change it.
+      </Message>
+    );
+  }
   return id === undefined ? (
     <Editor
       key={`copy-${source}`}
