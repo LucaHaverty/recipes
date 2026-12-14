@@ -257,11 +257,22 @@ test("find recipes by text, tags and ingredient", async ({ page }) => {
   await page.getByLabel("Search recipes").fill(`celery ${own("find")}`);
   await expect(card("Minestrone")).toBeVisible();
   await expect(card("Ramen")).toBeHidden();
+
+  const quick = page.getByRole("list", { name: "Quick tags" });
+  await page.getByLabel("Search recipes").fill(own("find"));
+  await expect(quick.getByRole("button").first()).toContainText(own("find"));
+  await quick.getByRole("button", { name: own("find") }).click();
   await page.getByLabel("Search recipes").fill("");
+  await expect(page.getByRole("status")).toContainText(/^2 of/);
+  await quick.getByRole("button", { name: own("find") }).click();
+  await expect(page.getByRole("status")).not.toContainText(/^2 of/);
 
   const phone = test.info().project.name === "phone";
   if (phone) await page.getByRole("button", { name: "Filters" }).click();
-  await page.getByRole("button", { name: own("find") }).click();
+  await page
+    .getByRole("group", { name: "Tags" })
+    .getByRole("button", { name: own("find") })
+    .click();
   const uses = page.getByRole("combobox", { name: "Uses ingredient" });
   await uses.selectOption("celery");
   await uses.selectOption("noodles");

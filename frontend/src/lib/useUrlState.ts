@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocation } from "react-router";
 
 /**
@@ -19,14 +19,18 @@ export function useUrlState<T>(
     setState(next);
     value = next.value;
   }
-  const change = (update: Partial<T>) => {
-    setState((s) => {
-      const next = { ...s.value, ...update };
-      const query = write(next).toString();
-      const url = `${window.location.pathname}${query && `?${query}`}`;
-      window.history.replaceState(window.history.state, "", url);
-      return { ...s, value: next };
-    });
-  };
+  // Stays the same function, so that memoized parts of a page can skip redrawing.
+  const change = useCallback(
+    (update: Partial<T>) => {
+      setState((s) => {
+        const next = { ...s.value, ...update };
+        const query = write(next).toString();
+        const url = `${window.location.pathname}${query && `?${query}`}`;
+        window.history.replaceState(window.history.state, "", url);
+        return { ...s, value: next };
+      });
+    },
+    [write],
+  );
   return [value, change] as const;
 }
