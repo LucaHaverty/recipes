@@ -115,17 +115,25 @@ export function IngredientsPage() {
         <Skeleton width="half" />
       </div>
     );
-  } else if (shown.length > 0) {
-    content = pricing ? <PriceList ingredients={shown} /> : table(shown);
   } else if (data.length === 0) {
     content = <Message title="No ingredients yet">Add one with just a name to start.</Message>;
   } else {
     const showAll = () => {
       show({ q: "", show: "all" });
     };
-    content = (
+    const nothing = (
       <Message title="Nothing matches" action={<Button onClick={showAll}>Show all</Button>} />
     );
+    if (pricing) {
+      content = (
+        <PriceList
+          key={[search, filter, sort, data[0]?.store_id].join()}
+          ingredients={shown}
+          all={data}
+          empty={nothing}
+        />
+      );
+    } else content = shown.length > 0 ? table(shown) : nothing;
   }
 
   return (
@@ -169,7 +177,8 @@ export function IngredientsPage() {
           options={filters}
           value={filter}
           onChange={(next) => {
-            show({ show: next });
+            // The ones that hold up the most recipes come first.
+            show({ show: next, ...(next === "no-price" && { sort: "used" }) });
           }}
         />
         <Select

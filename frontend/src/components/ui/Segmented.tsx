@@ -23,7 +23,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="h-11 flex-1 border-l border-line px-3 transition-colors first:rounded-l-sm first:border-l-0 last:rounded-r-sm hover:bg-control-hover data-[state=on]:bg-inverse data-[state=on]:font-semibold data-[state=on]:text-on-inverse"
+          className="h-11 flex-1 border-l border-line px-3 whitespace-nowrap transition-colors first:rounded-l-sm first:border-l-0 last:rounded-r-sm hover:bg-control-hover data-[state=on]:bg-inverse data-[state=on]:font-semibold data-[state=on]:text-on-inverse"
         >
           {option.label}
         </ToggleGroup.Item>

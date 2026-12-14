@@ -123,6 +123,31 @@ test("the screen looks right and is accessible", async ({ page }) => {
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
 });
 
+test("pricing the unpriced keeps each row in place until done", async ({ page }) => {
+  const names = [own("No price one"), own("No price two")];
+  for (const name of names) {
+    await page.goto("/ingredients");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await save(page);
+    await expect(page.getByRole("row", { name })).toBeVisible();
+  }
+  await page.getByLabel("Search ingredients").fill(own("No price"));
+  await page.getByRole("radio", { name: "No price" }).click();
+  await page.getByRole("button", { name: "Set prices" }).click();
+  const rows = page.getByRole("listitem").filter({ has: page.getByLabel("Price ($)") });
+  await expect(rows).toHaveCount(2);
+  await rows.first().getByLabel("Unit").selectOption("lb");
+  await rows.first().getByLabel("Price ($)").fill("2");
+  await rows.first().getByLabel("Price ($)").press("Enter");
+  await expect(page.getByRole("heading", { name: /^1 of/ })).toBeVisible();
+  await expect(rows.first()).toContainText(names[0] ?? "");
+  await expect(rows.first()).toContainText("Saved");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("row", { name: names[1] })).toBeVisible();
+  await expect(page.getByRole("row", { name: names[0] })).toBeHidden();
+});
+
 test("a failed load offers a retry", async ({ page }) => {
   await page.route("**/api/ingredients", (route) => route.abort());
   await page.goto("/ingredients");

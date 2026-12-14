@@ -5,6 +5,7 @@ import {
   countTags,
   cycleTag,
   type Filters,
+  groupTags,
   noFilters,
   readFilters,
   writeFilters,
@@ -104,6 +105,21 @@ test("a tag cycles through included and excluded", () => {
   expect([on.tags, on.not]).toEqual([["x"], []]);
   expect([not.tags, not.not]).toEqual([[], ["x"]]);
   expect(cycleTag(not, "x")).toEqual(noFilters);
+});
+
+test("tags with a group are listed under it, after the plain ones", () => {
+  const tags = ["cuisine:italian", "cuisine: thai", "quick", "diet:vegan", "a:", ":b"];
+  expect(
+    groupTags(tags.map((tag) => ({ tag }))).map(({ group, tags: members }) => [
+      group,
+      ...members.map((m) => `${m.tag}=${m.label}`),
+    ]),
+  ).toEqual([
+    ["", "quick=quick", "a:=a:", ":b=:b"],
+    ["cuisine", "cuisine:italian=italian", "cuisine: thai=thai"],
+    ["diet", "diet:vegan=vegan"],
+  ]);
+  expect(groupTags([])).toEqual([]);
 });
 
 test("tag counts follow the other filters", () => {

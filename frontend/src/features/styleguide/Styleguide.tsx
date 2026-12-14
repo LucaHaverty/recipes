@@ -148,13 +148,20 @@ export function Styleguide() {
               </ul>
             </Panel>
             <Segmented label="Scale" options={scales} value={scale} onChange={setScale} />
-            <CostSummary total="$6.48" perServing="$1.62" />
             <CostSummary
-              total="$6.29"
-              perServing="$1.57"
+              total={{ display: "$6.48", exact: ["$6.47812"] }}
+              perServing={{ display: "$1.62", exact: ["$1.61953"] }}
+            />
+            <CostSummary
+              total={{ display: "$6.29" }}
+              perServing={{ display: "$1.57" }}
               issues={[
                 { tone: "missing", text: addPrice },
-                { tone: "unverified", text: "Uses unverified data: Olive oil" },
+                {
+                  tone: "unverified",
+                  text: "Uses unverified data: Olive oil",
+                  action: <Button>Verify</Button>,
+                },
               ]}
             />
             <CostSummary

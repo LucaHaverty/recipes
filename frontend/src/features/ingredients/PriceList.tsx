@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ErrorText } from "@/components/ErrorText";
 import { useSetPrice } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
@@ -62,11 +62,27 @@ function PriceRow({ ingredient }: { ingredient: Ingredient }) {
   );
 }
 
-/** Fill in prices for many ingredients in a row. Switching store starts each row afresh. */
-export function PriceList({ ingredients }: { ingredients: readonly Ingredient[] }) {
+type Props = {
+  /** The ones to price, in order. */
+  ingredients: readonly Ingredient[];
+  all: readonly Ingredient[];
+  empty: ReactNode;
+};
+
+/**
+ * Fill in prices for many ingredients in a row. Rows keep their place while prices change, even
+ * once they no longer match the filter: give it a new `key` to start over. Switching store starts
+ * each row afresh.
+ */
+export function PriceList({ ingredients, all, empty }: Props) {
+  const [first] = useState(() => ingredients.map((i) => i.id));
+  const rows = [...new Set([...first, ...ingredients.map((i) => i.id)])]
+    .map((id) => all.find((i) => i.id === id))
+    .filter((i) => i !== undefined);
+  if (rows.length === 0) return empty;
   return (
     <ul>
-      {ingredients.map((ingredient) => (
+      {rows.map((ingredient) => (
         <PriceRow key={`${ingredient.id}-${ingredient.store_id ?? 0}`} ingredient={ingredient} />
       ))}
     </ul>

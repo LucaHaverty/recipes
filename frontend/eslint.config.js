@@ -12,7 +12,7 @@ const token = "Use a token from styles/tokens.css, not a raw value.";
 const rawValue = String.raw`/#[0-9a-fA-F]{3,8}\b|\[[^\]]*\d(px|rem|em|ms)\b/`;
 
 export default defineConfig(
-  globalIgnores(["dist", "src/lib/api/types"]),
+  globalIgnores(["dist", "playwright-report", "src/lib/api/types", "test-results"]),
   js.configs.recommended,
   ts.configs.strictTypeChecked,
   {

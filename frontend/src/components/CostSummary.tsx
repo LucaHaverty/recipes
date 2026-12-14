@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
+import { Quantity, type QuantityText } from "@/components/Quantity";
 import { Flag, type FlagTone } from "@/components/ui/Flag";
 
-type Issue = { tone: FlagTone; text: ReactNode };
+type Issue = {
+  tone: FlagTone;
+  text: ReactNode;
+  /** A button that fixes it on the spot. */
+  action?: ReactNode;
+};
 type Props = {
   /** Leave out when nothing has a price yet. */
-  total?: string | undefined;
-  perServing?: string | undefined;
+  total?: QuantityText | undefined;
+  perServing?: QuantityText | undefined;
   /** Any `missing` issue makes the total a lower bound, shown in red with a "+". */
   issues?: readonly Issue[];
 };
@@ -17,9 +23,10 @@ export function CostSummary({ total, perServing, issues = [] }: Props) {
   const incomplete = issues.some((issue) => issue.tone === "missing");
   const plus = incomplete ? "+" : "";
   const flags = issues.map((issue, i) => (
-    <Flag key={i} tone={issue.tone}>
-      {issue.text}
-    </Flag>
+    <div key={i} className="flex items-center justify-between gap-3">
+      <Flag tone={issue.tone}>{issue.text}</Flag>
+      {issue.action}
+    </div>
   ));
   return (
     <div className="flex flex-col gap-1">
@@ -27,14 +34,14 @@ export function CostSummary({ total, perServing, issues = [] }: Props) {
         <p className="font-semibold">No cost yet</p>
       ) : (
         <p className={incomplete ? "font-semibold text-danger" : "font-semibold"}>
-          {total}
+          <Quantity {...total} />
           {plus}
           {incomplete && " (incomplete)"}
         </p>
       )}
       {perServing !== undefined && (
         <p className="text-muted">
-          {perServing}
+          <Quantity {...perServing} />
           {plus} per serving
         </p>
       )}

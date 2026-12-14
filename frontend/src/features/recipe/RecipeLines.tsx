@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { ErrorText } from "@/components/ErrorText";
 import { IngredientRow, IngredientRowSkeleton } from "@/components/IngredientRow";
+import { Quantity } from "@/components/Quantity";
 import { Button } from "@/components/ui/Button";
 import { Hint } from "@/components/ui/Hint";
 import { useRecipe } from "@/lib/api/recipes";
@@ -12,6 +13,7 @@ import {
   displayOptions,
   groupLines,
   lineName,
+  showCost,
   showLine,
   type UnitView,
 } from "@/lib/recipe";
@@ -28,8 +30,9 @@ function Line({ line, ...view }: View & { line: CostedLine }) {
   const shown = showLine(line, displayOptions(settings, view.units), view.scale);
   const problem = line.issues.find((issue) => issue.tone === "missing");
   let cost;
-  if (view.showCost && line.cost && !problem) cost = costText(line.cost, settings, view.scale);
-  else if (view.showCost && problem) {
+  if (view.showCost && line.cost && !problem) {
+    cost = <Quantity {...showCost(line.cost, settings, view.scale)} />;
+  } else if (view.showCost && problem) {
     cost = (
       <span className="text-danger">
         <Hint lines={line.issues.map((issue) => issue.message)}>

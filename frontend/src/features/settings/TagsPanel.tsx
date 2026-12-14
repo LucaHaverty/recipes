@@ -33,7 +33,10 @@ export function TagsPanel() {
   if (tags.length === 0) return null;
   return (
     <Panel title="Tags">
-      <p className="px-4 pt-4 text-muted">Give two tags the same name to merge them.</p>
+      <p className="px-4 pt-4 text-muted">
+        Give two tags the same name to merge them. Tags like cuisine:italian and cuisine:thai are
+        grouped in the recipe filters.
+      </p>
       <ul>
         {tags.map((tag) => (
           <TagRow key={`${tag.id}-${tag.name ?? ""}`} tag={tag} />

@@ -4,7 +4,7 @@ import { Select } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { TagToggle } from "@/components/ui/Tag";
 import { useIngredients } from "@/lib/api/ingredients";
-import { countFilters, cycleTag, type Filters, noFilters } from "./filters";
+import { countFilters, cycleTag, type Filters, groupTags, noFilters } from "./filters";
 
 type Props = {
   value: Filters;
@@ -41,20 +41,27 @@ export function FilterPanel({ value, onChange, tags }: Props) {
               onChange({ any: match === "any" });
             }}
           />
-          <div className="flex flex-wrap gap-2">
-            {tags.map(({ tag, count }) => (
-              <TagToggle
-                key={tag}
-                state={value.tags.includes(tag) ? "on" : value.not.includes(tag) ? "not" : "off"}
-                count={count}
-                onClick={() => {
-                  onChange(cycleTag(value, tag));
-                }}
-              >
-                {tag}
-              </TagToggle>
-            ))}
-          </div>
+          {groupTags(tags).map(({ group, tags: members }) => (
+            <div key={group} role="group" aria-label={group || "Tags"}>
+              {group && <p className="pb-1 text-sm text-muted first-letter:uppercase">{group}</p>}
+              <div className="flex flex-wrap gap-2">
+                {members.map(({ tag, label, count }) => (
+                  <TagToggle
+                    key={tag}
+                    state={
+                      value.tags.includes(tag) ? "on" : value.not.includes(tag) ? "not" : "off"
+                    }
+                    count={count}
+                    onClick={() => {
+                      onChange(cycleTag(value, tag));
+                    }}
+                  >
+                    {label}
+                  </TagToggle>
+                ))}
+              </div>
+            </div>
+          ))}
           <p className="text-sm text-muted">Tap a tag twice to leave it out.</p>
         </div>
       )}

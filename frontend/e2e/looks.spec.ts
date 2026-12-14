@@ -122,7 +122,7 @@ const others = [
     ...recipe,
     id: 2,
     title: "Pizza dough",
-    tags: ["basics"],
+    tags: ["basics", "cuisine:italian"],
     rating: null,
     is_favorite: false,
     cost: { ...cost, incomplete: false, issues: [] },

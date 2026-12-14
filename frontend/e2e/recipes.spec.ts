@@ -115,6 +115,33 @@ test("a sub-recipe links, expands, scales and rolls up its cost", async ({ page 
   await expect(title(page, own("Dough"))).toBeVisible();
 });
 
+test("verify an ingredient from the recipe that uses it", async ({ page }) => {
+  const plum = own("Plum");
+  await page.goto("/ingredients");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill(plum);
+  await page.getByLabel("Price ($)").fill("2");
+  await page.getByLabel("For amount").fill("3");
+  await page.getByLabel("Unit", { exact: true }).selectOption("each");
+  await save(page);
+  await page.getByRole("button", { name: `Edit ${plum}` }).click();
+  await page.getByRole("button", { name: "Mark unverified" }).click();
+  await expect(page.getByRole("button", { name: `Verify ${plum}` })).toBeVisible();
+
+  await page.goto("/recipes/new");
+  await page.getByLabel("Title").fill(own("Plum tart"));
+  await add(page, "ingredients", `4 ${plum}`);
+  await save(page);
+  const issue = page.getByRole("link", { name: `Uses unverified data: ${plum}` });
+  await expect(issue).toBeVisible();
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(issue).toBeHidden();
+
+  // $2.67 is rounded, so the rest is one tap away.
+  await page.getByRole("region", { name: "Cost" }).getByRole("button", { name: "$2.67" }).click();
+  await expect(page.getByRole("tooltip")).toHaveText("$2.66667");
+});
+
 test("editing: rows, undo, reorder and a draft that survives", async ({ page }) => {
   await page.goto("/recipes/new");
   await page.getByLabel("Title").fill(own("Salad"));

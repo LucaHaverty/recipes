@@ -55,6 +55,15 @@ test("filters by what is missing, what is unverified, and every word typed", () 
   expect(ids("all", "flour egg")).toEqual([]);
 });
 
+test("no price leaves out what the store does not sell", () => {
+  const list = [
+    flour,
+    { ...flour, id: 2, price_per_base: null },
+    { ...flour, id: 3, price_per_base: null, unavailable: true },
+  ];
+  expect(filterIngredients(list, "no-price", "").map((i) => i.id)).toEqual([2]);
+});
+
 test("sorting puts unknown values last and keeps names in order otherwise", () => {
   const list = [
     { ...flour, id: 1, name: "A", category: null, used_in: 2 },

@@ -10,3 +10,11 @@ export const formatNumber = (value: number, decimals = 2) => String(+value.toFix
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 export const formatMoney = (value: number) => money.format(value);
+
+/** With up to `decimals` places instead of whole cents. */
+export const formatExactMoney = (value: number, decimals: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: decimals,
+  }).format(value);

@@ -2,7 +2,7 @@ import type { CostRange } from "./api/types/CostRange";
 import type { Line } from "./api/types/Line";
 import type { RecipeCost } from "./api/types/RecipeCost";
 import type { Settings } from "./api/types/Settings";
-import { formatMoney } from "./number";
+import { formatExactMoney, formatMoney } from "./number";
 import { type DisplayOptions, showAmount, type Shown, toFacts } from "./units/display";
 import { unitInfo } from "./units/units";
 
@@ -51,6 +51,16 @@ export function costText(cost: CostRange, settings: Settings | undefined, scale 
   if (low === high) return low;
   if (settings?.range_cost === "midpoint") return formatMoney(((cost.low + cost.high) / 2) * scale);
   return `${low}–${high}`;
+}
+
+/** The same, with the unrounded cost when that says more. */
+export function showCost(cost: CostRange, settings: Settings | undefined, scale = 1) {
+  const display = costText(cost, settings, scale);
+  const ends = [cost.low, cost.high].map((end) =>
+    formatExactMoney(end * scale, settings?.exact_digits ?? 5),
+  );
+  const exact = [...new Set(ends)].join("–");
+  return exact === display ? { display } : { display, exact: [exact] };
 }
 
 /** Nothing in it has a price yet, so there is no cost worth showing. */

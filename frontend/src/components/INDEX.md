@@ -32,7 +32,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `Rating`: five stars.
 - `Markdown`: formatted notes and steps.
 - `TimerBar`, `TimerButton`: kitchen timers that follow you between pages.
-- `CostSummary`: total, per serving and issues. A `missing` issue turns it into a red "+" lower bound.
+- `CostSummary`: total, per serving and issues, each with an optional fix button. A `missing` issue turns it into a red "+" lower bound.
 - `RecipeCard`, `RecipeCardSkeleton`: library card.
 
 ## Data hooks (`lib/api`)
@@ -50,7 +50,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 ## Helpers (`lib`)
 
 - `number.ts`: `parseNumber` (typed text), `formatNumber`, `formatMoney`.
-- `recipe.ts`: amount, cost, time and title as text.
+- `recipe.ts`: amount, cost, time and title as text. `showCost` adds the exact value for `Quantity`.
 - `units/display.ts`: canonical amount to text. `units/parse.ts`: typed line to amount.
 - `units/fraction.ts`: read and write "1 1/2". `list.ts`: move or replace in a list.
 - `match.ts`: find or suggest an ingredient or recipe by name.

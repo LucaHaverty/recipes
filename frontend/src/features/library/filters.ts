@@ -154,6 +154,18 @@ export function countTags(recipes: readonly RecipeSummary[], filters: Filters) {
     .sort((a, b) => a.tag.localeCompare(b.tag));
 }
 
+/** "cuisine:italian" goes under "cuisine". Tags without a group come first, under "". */
+export function groupTags<T extends { tag: string }>(tags: readonly T[]) {
+  const groups = new Map<string, (T & { label: string })[]>([["", []]]);
+  for (const tag of tags) {
+    const [, group = "", label = tag.tag] = /^([^:]*[^:\s])\s*:\s*(\S.*)$/.exec(tag.tag) ?? [];
+    groups.set(group, [...(groups.get(group) ?? []), { ...tag, label }]);
+  }
+  return [...groups]
+    .map(([group, members]) => ({ group, tags: members }))
+    .filter(({ tags: members }) => members.length > 0);
+}
+
 /** Off, then included, then excluded, then off again. */
 export function cycleTag(filters: Filters, tag: string): Filters {
   const tags = filters.tags.filter((t) => t !== tag);

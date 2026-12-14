@@ -8,6 +8,14 @@ cd "$(dirname "$0")/.."
 all=0; [[ "${1:-}" == --all ]] && all=1
 state=.check; log=$state/log; mkdir -p $state
 
+# Two at once would share logs and databases, so wait for the other one to finish.
+until mkdir $state/running 2>/dev/null; do
+  other=$(cat $state/running/pid 2>/dev/null) && ! kill -0 "$other" 2>/dev/null && rm -rf $state/running
+  sleep 1
+done
+echo $$ >$state/running/pid
+trap 'rm -rf $state/running' EXIT
+
 # Use the Node version in .nvmrc without changing the global one.
 want=$(<.nvmrc)
 if [[ "$(node -v 2>/dev/null)" != v$want.* && -n "${NVM_HOME:-}" ]]; then
