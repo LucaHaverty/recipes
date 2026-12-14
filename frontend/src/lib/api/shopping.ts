@@ -32,10 +32,11 @@ export const useRemoveShopping = () =>
 export function useCheckShopping() {
   const client = useQueryClient();
   return useMutation({
+    mutationKey: key,
     mutationFn: (change: { ids: number[]; checked: boolean }) =>
       api("/shopping/checked", { method: "PUT", body: change }),
-    onMutate: async ({ ids, checked }) => {
-      await client.cancelQueries({ queryKey: key });
+    onMutate: ({ ids, checked }) => {
+      void client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<ShoppingItem[]>(key);
       client.setQueryData<ShoppingItem[]>(key, (items) =>
         items?.map((item) => (item.ids[0] === ids[0] ? { ...item, checked } : item)),
@@ -45,6 +46,10 @@ export function useCheckShopping() {
     onError: (_error, _change, before) => {
       client.setQueryData(key, before);
     },
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      // While another tick is on its way, the server would still answer without it.
+      if (client.isMutating({ mutationKey: key }) > 1) return;
+      return client.invalidateQueries({ queryKey: key });
+    },
   });
 }

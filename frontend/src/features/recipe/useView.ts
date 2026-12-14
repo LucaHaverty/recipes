@@ -1,20 +1,26 @@
-import { useSearchParams } from "react-router";
 import { type UnitView, unitViews } from "@/lib/recipe";
+import { useUrlState } from "@/lib/useUrlState";
+
+type View = { scale: number; units: UnitView };
+
+function read(params: URLSearchParams): View {
+  const scale = Number(params.get("scale"));
+  return {
+    scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+    units: unitViews.find((v) => v.value === params.get("units"))?.value ?? "default",
+  };
+}
+
+function write({ scale, units }: View) {
+  const params = new URLSearchParams();
+  if (scale !== 1) params.set("scale", String(scale));
+  if (units !== "default") params.set("units", units);
+  return params;
+}
 
 /** Scale and units live in the URL, so they survive a reload and carry over to cook mode. */
 export function useView() {
-  const [params, setParams] = useSearchParams();
-  const given = Number(params.get("scale"));
-  const scale = Number.isFinite(given) && given > 0 ? given : 1;
-  const units = unitViews.find((v) => v.value === params.get("units"))?.value ?? "default";
-  const set = (next: { scale?: number; units?: UnitView }) => {
-    const merged = { scale, units, ...next };
-    const query = new URLSearchParams(params);
-    query.delete("scale");
-    query.delete("units");
-    if (merged.scale !== 1) query.set("scale", String(merged.scale));
-    if (merged.units !== "default") query.set("units", merged.units);
-    setParams(query, { replace: true, preventScrollReset: true });
-  };
-  return { scale, units, set, search: params.size > 0 ? `?${params.toString()}` : "" };
+  const [view, set] = useUrlState(read, write);
+  const search = write(view).toString();
+  return { ...view, set, search: search && `?${search}` };
 }

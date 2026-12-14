@@ -218,3 +218,20 @@ test("shopping list", async ({ page }) => {
   await expect(page.getByLabel("Shopping at")).toContainText("Pasadena");
   await check(page, "shopping");
 });
+
+test("fast changes to search and filters are all kept on a slow device", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("article")).toHaveCount(3);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+  await page.getByLabel("Search recipes").pressSequentially("pizza dough");
+  await expect(page.getByLabel("Search recipes")).toHaveValue("pizza dough");
+  await page.evaluate(() => {
+    // Two filters in the same instant, before the page has drawn the first.
+    const boxes = document.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
+    for (const box of boxes) box.click();
+  });
+  await expect(page).toHaveURL(/q=pizza\+dough&favorite=1&costed=1/);
+  // The dough is not a favorite.
+  await expect(page.getByText("Nothing matches")).toBeVisible();
+});

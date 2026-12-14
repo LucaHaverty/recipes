@@ -29,7 +29,9 @@ test("recipes combine on the shopping list, which syncs ticks", async ({ page, c
 
   const other = await context.newPage();
   await other.goto("/shopping");
-  await item(page, "foil").getByRole("checkbox").check();
+  // Ticking moves it to another panel, so the box that was clicked is gone afterwards.
+  await item(page, "foil").getByRole("checkbox").click();
+  await expect(item(page, "foil").getByRole("checkbox")).toBeChecked();
   await expect(item(other, "foil").getByRole("checkbox")).toBeChecked({ timeout: 10_000 });
 });
 

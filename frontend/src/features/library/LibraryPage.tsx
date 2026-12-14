@@ -1,6 +1,5 @@
 import { Plus, SlidersHorizontal } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
-import { useSearchParams } from "react-router";
 import { RecipeCard, RecipeCardSkeleton } from "@/components/RecipeCard";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
@@ -12,12 +11,12 @@ import { useSettings } from "@/lib/api/settings";
 import type { RecipeSummary } from "@/lib/api/types/RecipeSummary";
 import type { Settings } from "@/lib/api/types/Settings";
 import { costText, hasCost, minutesText, recipeTitle } from "@/lib/recipe";
+import { useUrlState } from "@/lib/useUrlState";
 import { FilterPanel } from "./FilterPanel";
 import {
   applyFilters,
   countFilters,
   countTags,
-  type Filters,
   noFilters,
   readFilters,
   type Sort,
@@ -56,15 +55,11 @@ function Card({ recipe, settings }: { recipe: RecipeSummary; settings: Settings 
 export function LibraryPage() {
   const { data: recipes, error, refetch } = useRecipes();
   const { data: settings } = useSettings();
-  const [params, setParams] = useSearchParams();
-  const filters = useMemo(() => readFilters(params), [params]);
+  const [filters, change] = useUrlState(readFilters, writeFilters);
   // Typing stays quick even when filtering a long list is not.
   const deferred = useDeferredValue(filters);
   const shown = useMemo(() => applyFilters(recipes ?? [], deferred), [recipes, deferred]);
   const tags = useMemo(() => countTags(recipes ?? [], deferred), [recipes, deferred]);
-  const change = (next: Filters) => {
-    setParams(writeFilters(next), { replace: true, preventScrollReset: true });
-  };
   const active = countFilters(filters);
   const panel = <FilterPanel value={filters} onChange={change} tags={tags} />;
 
@@ -141,7 +136,7 @@ export function LibraryPage() {
                 placeholder="Search titles, ingredients and notes"
                 value={filters.q}
                 onChange={(e) => {
-                  change({ ...filters, q: e.target.value });
+                  change({ q: e.target.value });
                 }}
               />
             </div>
@@ -150,7 +145,7 @@ export function LibraryPage() {
               hideLabel
               value={filters.sort}
               onChange={(e) => {
-                change({ ...filters, sort: e.target.value as Sort });
+                change({ sort: e.target.value as Sort });
               }}
             >
               {sorts.map((sort) => (

@@ -15,7 +15,12 @@ export default defineConfig({
   reporter: "line",
   // Screenshots are only comparable on the machine type that took them (Windows).
   ignoreSnapshots: ci,
-  use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    trace: "retain-on-failure",
+    // Otherwise screenshots catch spinners and color changes halfway.
+    contextOptions: { reducedMotion: "reduce" },
+  },
   projects: [
     { name: "phone", use: phone, testIgnore: appWide },
     { name: "desktop", use: desktop, testIgnore: appWide },

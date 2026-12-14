@@ -8,7 +8,7 @@ import { countFilters, cycleTag, type Filters, noFilters } from "./filters";
 
 type Props = {
   value: Filters;
-  onChange: (value: Filters) => void;
+  onChange: (change: Partial<Filters>) => void;
   tags: readonly { tag: string; count: number }[];
 };
 
@@ -38,7 +38,7 @@ export function FilterPanel({ value, onChange, tags }: Props) {
             ]}
             value={value.any ? "any" : "all"}
             onChange={(match) => {
-              onChange({ ...value, any: match === "any" });
+              onChange({ any: match === "any" });
             }}
           />
           <div className="flex flex-wrap gap-2">
@@ -65,7 +65,7 @@ export function FilterPanel({ value, onChange, tags }: Props) {
             label={limits[key].label}
             value={value[key]}
             onChange={(e) => {
-              onChange({ ...value, [key]: Number(e.target.value) });
+              onChange({ [key]: Number(e.target.value) });
             }}
           >
             <option value={0}>Any</option>
@@ -81,7 +81,7 @@ export function FilterPanel({ value, onChange, tags }: Props) {
         label="Uses ingredient"
         value={value.uses}
         onChange={(e) => {
-          onChange({ ...value, uses: Number(e.target.value) });
+          onChange({ uses: Number(e.target.value) });
         }}
       >
         <option value={0}>Any</option>
@@ -95,7 +95,7 @@ export function FilterPanel({ value, onChange, tags }: Props) {
         <Checkbox
           checked={value.favorite}
           onChange={(favorite) => {
-            onChange({ ...value, favorite });
+            onChange({ favorite });
           }}
         >
           Favorites only
@@ -103,7 +103,7 @@ export function FilterPanel({ value, onChange, tags }: Props) {
         <Checkbox
           checked={value.costed}
           onChange={(costed) => {
-            onChange({ ...value, costed });
+            onChange({ costed });
           }}
         >
           Hide incomplete costs

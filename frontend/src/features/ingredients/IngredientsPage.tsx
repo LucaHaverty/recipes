@@ -1,6 +1,5 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { useSearchParams } from "react-router";
 import { StorePicker } from "@/components/StorePicker";
 import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
@@ -10,6 +9,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useIngredients } from "@/lib/api/ingredients";
 import type { Ingredient } from "@/lib/api/types/Ingredient";
+import { useUrlState } from "@/lib/useUrlState";
 import {
   type Filter,
   filterIngredients,
@@ -24,31 +24,35 @@ import { IngredientTableRow } from "./IngredientTableRow";
 
 const columns = ["Category", "Price", "1 cup weighs", "One weighs", "Used in"];
 
+type View = { q: string; show: Filter; sort: Sort; pricing: boolean };
+
+const read = (params: URLSearchParams): View => ({
+  q: params.get("q") ?? "",
+  show: filters.find((f) => f.value === params.get("show"))?.value ?? "all",
+  sort: sorts.find((s) => s.value === params.get("sort"))?.value ?? "name",
+  pricing: params.has("prices"),
+});
+
+function write(view: View) {
+  const params = new URLSearchParams();
+  if (view.q) params.set("q", view.q);
+  if (view.show !== "all") params.set("show", view.show);
+  if (view.sort !== "name") params.set("sort", view.sort);
+  if (view.pricing) params.set("prices", "");
+  return params;
+}
+
 const scrollTo = (row: HTMLElement | null) => {
   row?.scrollIntoView({ block: "nearest" });
 };
 
 export function IngredientsPage() {
   const { data, error, refetch } = useIngredients();
-  const [params, setParams] = useSearchParams();
+  const [{ q: search, show: filter, sort, pricing }, show] = useUrlState(read, write);
   const [editing, setEditing] = useState<number | "new" | undefined>(
     // Links from recipes open the ingredient that needs fixing.
-    () => Number(params.get("edit")) || undefined,
+    () => Number(new URLSearchParams(window.location.search).get("edit")) || undefined,
   );
-  const search = params.get("q") ?? "";
-  const pricing = params.has("prices");
-  const sort = sorts.find((s) => s.value === params.get("sort"))?.value ?? "name";
-  const filter = filters.find((f) => f.value === params.get("show"))?.value ?? "all";
-
-  const show = (next: { q?: string; show?: Filter; sort?: Sort; pricing?: boolean }) => {
-    const merged = { q: search, show: filter, sort, pricing, ...next };
-    const query = new URLSearchParams();
-    if (merged.q) query.set("q", merged.q);
-    if (merged.show !== "all") query.set("show", merged.show);
-    if (merged.sort !== "name") query.set("sort", merged.sort);
-    if (merged.pricing) query.set("prices", "");
-    setParams(query, { replace: true });
-  };
   const close = () => {
     setEditing(undefined);
   };
