@@ -1,4 +1,5 @@
 import type { Image } from "@/lib/api/types/Image";
+import type { ImportedRecipe } from "@/lib/api/types/ImportedRecipe";
 import type { LineInput } from "@/lib/api/types/LineInput";
 import type { RecipeDetail } from "@/lib/api/types/RecipeDetail";
 import type { RecipeInput } from "@/lib/api/types/RecipeInput";
@@ -144,6 +145,23 @@ export const toCopy = (recipe: RecipeDetail): Draft => ({
   title: recipe.title === null ? "" : `${recipe.title} (copy)`,
   images: [],
 });
+
+/** What another site says, to be checked by the user. */
+export function fromImport(recipe: ImportedRecipe, address: string): Draft {
+  const draft: Draft = {
+    ...emptyDraft,
+    title: recipe.title ?? "",
+    description: recipe.description ?? "",
+    source: address,
+    servings: text(recipe.servings),
+    servingsUnit: recipe.servings_unit ?? "",
+    active: text(recipe.active_minutes),
+    passive: text(recipe.passive_minutes),
+    tags: recipe.tags,
+    images: recipe.image ? [recipe.image] : [],
+  };
+  return addSteps(addLines(draft, recipe.lines.join("\n")), recipe.steps.join("\n"));
+}
 
 /** Adds a row per line of pasted text. "For the sauce:" starts a group. */
 export function addLines(draft: Draft, pasted: string): Draft {

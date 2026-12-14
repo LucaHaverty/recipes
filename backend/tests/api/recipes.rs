@@ -405,3 +405,16 @@ async fn photos_attach_on_save_and_go_when_removed(pool: PgPool) {
     let (status, _) = upload(&pool, b"not a photo".to_vec()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test]
+async fn imports_never_reach_the_home_network(pool: PgPool) {
+    for url in [
+        "http://127.0.0.1:5433/",
+        "http://192.168.0.1/",
+        "http://localhost/",
+        "nonsense",
+    ] {
+        let (status, _) = call(&pool, Method::POST, "/api/import", json!({ "url": url })).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{url}");
+    }
+}

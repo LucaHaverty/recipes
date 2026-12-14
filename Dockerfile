@@ -14,6 +14,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked && cp target/release/recipe-manager /usr/local/bin/
 
 FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 app
 COPY --from=api /usr/local/bin/recipe-manager /usr/local/bin/
 COPY --from=web /src/frontend/dist /srv/web

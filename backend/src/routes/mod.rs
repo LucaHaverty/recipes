@@ -1,5 +1,6 @@
 mod health;
 mod images;
+mod import;
 mod ingredients;
 mod recipes;
 mod settings;
@@ -17,6 +18,7 @@ pub fn api(state: AppState) -> Router {
         .route("/health", get(health::get))
         .nest("/images", images::router())
         .nest_service("/images/files", ServeDir::new(&state.photos.0))
+        .nest("/import", import::router())
         .nest("/recipes", recipes::router())
         .nest("/ingredients", ingredients::router())
         .nest("/settings", settings::router())

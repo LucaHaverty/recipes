@@ -14,6 +14,7 @@ import { useRecipe, useRecipes, useSaveRecipe } from "@/lib/api/recipes";
 import { readUnit, unitWords } from "@/lib/units/parse";
 import { unitInfo } from "@/lib/units/units";
 import { type Draft, emptyDraft, findErrors, toCopy, toDraft, toInput } from "./draft";
+import { ImportPanel } from "./ImportPanel";
 import { IngredientsEditor } from "./IngredientsEditor";
 import { findTarget, knownNames } from "@/lib/match";
 import { PhotosEditor } from "./PhotosEditor";
@@ -130,6 +131,13 @@ function Editor({ id, name, saved, basedOn }: Props) {
       )}
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
+          {name === "new" && !editing.changed && (
+            <ImportPanel
+              onImport={(imported) => {
+                change(() => imported);
+              }}
+            />
+          )}
           <Panel title="Recipe">
             <div className="flex flex-col gap-4 p-4">
               <Field label="Title" {...bind("title")} />

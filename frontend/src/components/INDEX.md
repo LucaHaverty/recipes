@@ -40,6 +40,7 @@ Check here before making a new one. Prefer adding a variant. All of these are on
 - `change.ts`: `useChange` wraps every save and refreshes the whole screen after it.
 - `ingredients.ts`: list, save (creates without an `id`), set price, verify or unverify, delete.
 - `recipes.ts`: list, one, save, delete, rate, favorite, upload a photo.
+- `import.ts`: read a recipe from another site.
 - `shopping.ts`: list (refreshed every 5 s), add, add a recipe, check off, remove.
 - `tags.ts`: list, rename or merge, delete.
 - `settings.ts`: `useSettings`, `useChangeSettings`, `useStores`, `useStoreName`, save and delete a store.

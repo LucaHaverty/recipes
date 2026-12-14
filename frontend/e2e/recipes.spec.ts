@@ -225,3 +225,38 @@ test("rate, favorite and start a timer", async ({ page }) => {
   await timers.getByRole("button", { name: "Stop" }).click();
   await expect(timers).toBeHidden();
 });
+
+test("import from a link, check it, then save", async ({ page }) => {
+  const title = own("Imported soup");
+  let fail = true;
+  await page.route("**/api/import", (route) =>
+    fail
+      ? route.fulfill({ status: 422, json: { message: "That page could not be opened" } })
+      : route.fulfill({
+          json: {
+            title,
+            description: null,
+            servings: 4,
+            servings_unit: null,
+            active_minutes: 15,
+            passive_minutes: null,
+            tags: [],
+            lines: [`2 cups ${own("stock")}`, "1/2 tsp salt, plus more to taste"],
+            steps: ["1. Simmer for 20 minutes.", "Serve."],
+            image: null,
+          },
+        }),
+  );
+  await page.goto("/recipes/new");
+  await page.getByLabel("Recipe link").fill("example.com/soup");
+  await page.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByText("That page could not be opened")).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue(title);
+  await expect(page.getByLabel("Source")).toHaveValue("https://example.com/soup");
+  await expect(page.getByLabel("Recipe link")).toBeHidden();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start 20 min timer" })).toBeVisible();
+});
