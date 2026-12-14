@@ -1,7 +1,7 @@
 import { BellRing, Timer as TimerIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { clockText, ringEnded, startTimer, stopTimer, useTimers } from "@/lib/timers";
+import { clockText, prepareAlarm, ringEnded, startTimer, stopTimer, useTimers } from "@/lib/timers";
 
 /** Every running timer, on every page. Renders nothing when there are none. */
 export function TimerBar() {
@@ -16,8 +16,11 @@ export function TimerBar() {
     };
     tick();
     const interval = setInterval(tick, 500);
+    // A reload loses the sound that starting the timer prepared, so the next tap does it again.
+    window.addEventListener("pointerup", prepareAlarm);
     return () => {
       clearInterval(interval);
+      window.removeEventListener("pointerup", prepareAlarm);
     };
   }, [running]);
   if (!running) return null;

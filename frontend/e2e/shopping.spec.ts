@@ -41,10 +41,15 @@ test("recipes combine on the shopping list, which syncs ticks", async ({ page, c
 });
 
 test("cook mode ticks things off and remembers them", async ({ page }) => {
-  await makeRecipe(page, own("Stir fry"), `2 ${own("shallot")}`);
+  await makeRecipe(
+    page,
+    own("Stir fry"),
+    `2 ${own("shallot")}\n1 ${own("chili")}, sliced, optional`,
+  );
   await page.getByRole("radio", { name: "3×" }).click();
   await page.getByRole("link", { name: "Cook" }).click();
   await expect(item(page, "shallot")).toContainText(`6 ${own("shallot")}`);
+  await expect(item(page, "chili")).toContainText("sliced (optional)");
   await item(page, "shallot").getByRole("checkbox").check();
   await page.getByRole("checkbox", { name: "Step 1 done" }).check();
   await page.reload();

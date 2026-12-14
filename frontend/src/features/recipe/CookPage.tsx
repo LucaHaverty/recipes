@@ -9,7 +9,14 @@ import { Message } from "@/components/ui/Message";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useRecipe } from "@/lib/api/recipes";
 import { useSettings } from "@/lib/api/settings";
-import { displayOptions, groupLines, lineName, recipeTitle, showLine } from "@/lib/recipe";
+import {
+  displayOptions,
+  groupLines,
+  lineName,
+  linePrep,
+  recipeTitle,
+  showLine,
+} from "@/lib/recipe";
 import { stored } from "@/lib/stored";
 import { useView } from "./useView";
 
@@ -108,6 +115,7 @@ export function CookPage() {
             <ul>
               {group.lines.map((item) => {
                 const key = `line-${line++}`;
+                const prep = linePrep(item);
                 const amount = showLine(item, displayOptions(settings, units), scale);
                 return (
                   <li key={key}>
@@ -122,9 +130,7 @@ export function CookPage() {
                           </>
                         )}
                         {lineName(item)}
-                        {item.prep_note !== null && (
-                          <span className="text-muted"> {item.prep_note}</span>
-                        )}
+                        {prep !== undefined && <span className="text-muted"> {prep}</span>}
                       </span>
                     </label>
                   </li>

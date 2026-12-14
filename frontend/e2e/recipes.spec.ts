@@ -184,6 +184,48 @@ test("editing: rows, undo, reorder and a draft that survives", async ({ page }) 
   await expect(page.getByLabel("Title")).toHaveValue("");
 });
 
+test("undoing every change leaves no draft behind", async ({ page }) => {
+  await page.goto("/recipes/new");
+  await page.getByLabel("Title").fill("A mistake");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("");
+  await page.reload();
+  await expect(page.getByLabel("Title")).toHaveValue("");
+  await expect(page.getByText("Picked up where you left off")).toBeHidden();
+});
+
+test("a finger drags a row past others without scrolling the page", async ({ page }) => {
+  test.skip(test.info().project.name !== "phone", "needs a touch screen");
+  await page.goto("/recipes/new");
+  for (const name of ["one", "two", "three", "four"]) await add(page, "ingredients", `1 ${name}`);
+  const rows = page.getByRole("list", { name: "Ingredient lines" }).getByRole("listitem");
+  const handle = page.getByRole("button", { name: "Move four" });
+  await handle.scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  const to = await rows.first().boundingBox();
+  if (!from || !to) throw new Error("rows are not on screen");
+  const scrolled = await page.evaluate(() => scrollY);
+
+  const finger = await page.context().newCDPSession(page);
+  const x = from.x + 20;
+  const start = from.y + 20;
+  const end = to.y + 5;
+  await finger.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y: start }],
+  });
+  for (let step = 1; step <= 12; step++) {
+    const y = start + ((end - start) * step) / 12;
+    await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+  }
+  await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+  await expect(rows.first()).toContainText("four");
+  await expect(rows.nth(3)).toContainText("three");
+  expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+  await expect(page.locator("[data-dragging]")).toHaveCount(0);
+});
+
 test("photos upload, show and become the cover", async ({ page }) => {
   await page.goto("/recipes/new");
   await page.getByLabel("Title").fill(own("Photo"));
@@ -251,6 +293,31 @@ test("rate, favorite and start a timer", async ({ page }) => {
   );
   await timers.getByRole("button", { name: "Stop" }).click();
   await expect(timers).toBeHidden();
+});
+
+test("a timer can still ring after the page reloads", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real {
+      constructor() {
+        super();
+        document.documentElement.dataset.sound = "ready";
+      }
+    };
+  });
+  await page.goto("/recipes/new");
+  await page.getByLabel("Title").fill(own("Rice"));
+  await add(page, "steps", "Steam for 12 minutes");
+  await save(page);
+  await page.getByRole("button", { name: "Start 12 min timer" }).click();
+  const ready = page.locator("html[data-sound=ready]");
+  await expect(ready).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Timers" })).toBeVisible();
+  await expect(ready).toHaveCount(0);
+  // Browsers allow sound only after a tap, and any tap will do.
+  await title(page, own("Rice")).click();
+  await expect(ready).toHaveCount(1);
 });
 
 test("import from a link, check it, then save", async ({ page }) => {

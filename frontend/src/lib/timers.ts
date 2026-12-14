@@ -6,12 +6,16 @@ type Timer = { id: number; label: string; endsAt: number; rang: boolean };
 const timers = stored<Timer[]>("timers", []);
 export const useTimers = timers.use;
 
-// Phones only allow sound that began with a tap, so the alarm is prepared when a timer starts.
 let audio: AudioContext | undefined;
 
-export function startTimer(label: string, minutes: number) {
+/** Phones only allow sound that began with a tap, so call this on one, well before the alarm. */
+export function prepareAlarm() {
   audio ??= new AudioContext();
   void audio.resume();
+}
+
+export function startTimer(label: string, minutes: number) {
+  prepareAlarm();
   const id = Math.max(0, ...timers.get().map((t) => t.id)) + 1;
   timers.set([...timers.get(), { id, label, endsAt: Date.now() + minutes * 60_000, rang: false }]);
 }

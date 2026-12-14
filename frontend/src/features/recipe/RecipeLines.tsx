@@ -13,6 +13,7 @@ import {
   displayOptions,
   groupLines,
   lineName,
+  linePrep,
   showCost,
   showLine,
   type UnitView,
@@ -41,14 +42,13 @@ function Line({ line, ...view }: View & { line: CostedLine }) {
       </span>
     );
   }
-  const prep = [line.prep_note, line.optional && "(optional)"].filter(Boolean).join(" ");
   const sub = line.sub_recipe_id;
   return (
     <IngredientRow
       name={lineName(line)}
       quantity={shown}
       to={sub === null ? undefined : `/recipes/${sub}`}
-      prep={prep || undefined}
+      prep={linePrep(line)}
       cost={cost}
       flag={shown?.missing && { tone: "missing", text: addFacts[shown.missing] }}
     >

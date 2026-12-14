@@ -11,6 +11,10 @@ export const recipeTitle = (recipe: { title: string | null }) => recipe.title ??
 export const lineName = (line: Pick<Line, "name" | "free_text" | "ingredient_id">) =>
   line.name ?? line.free_text ?? (line.ingredient_id === null ? "" : "Unnamed ingredient");
 
+/** What follows the name: "torn (optional)". Undefined when there is nothing to say. */
+export const linePrep = (line: Pick<Line, "prep_note" | "optional">) =>
+  [line.prep_note, line.optional && "(optional)"].filter(Boolean).join(" ") || undefined;
+
 export const unitViews = [
   { value: "default", label: "Default" },
   { value: "imperial", label: "Imperial" },

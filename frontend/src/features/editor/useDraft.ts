@@ -42,7 +42,11 @@ export function useDraft(name: string, loaded: Draft, loadedVersion: string) {
   const base = kept?.basedOn ?? basedOn;
 
   useEffect(() => {
-    if (!changed) return;
+    if (!changed) {
+      // Everything was undone, so there is nothing left to come back to.
+      localStorage.removeItem(storageKey(name));
+      return;
+    }
     try {
       localStorage.setItem(
         storageKey(name),
